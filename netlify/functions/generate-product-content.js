@@ -11,10 +11,14 @@
  *   "category": "Category",
  *   "description": "Optional existing short description to expand on."
  * }
+ *
+ * Uses Netlify AI Gateway (credentials are injected automatically).
  */
 
-const getAllowedOrigin = (event) => {
-  const origin = event.headers.origin || event.headers.Origin;
+import { GoogleGenAI } from '@google/genai';
+
+const getAllowedOrigin = (req) => {
+  const origin = req.headers.get('origin');
   if (!origin) return 'https://www.alzaydaninternational.com';
 
   const allowedOrigins = [
@@ -36,8 +40,8 @@ const getAllowedOrigin = (event) => {
   return 'https://www.alzaydaninternational.com';
 };
 
-const verifyAuth = async (event) => {
-  const authHeader = event.headers.authorization || event.headers.Authorization;
+const verifyAuth = async (req) => {
+  const authHeader = req.headers.get('authorization');
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     throw new Error('Unauthorized: Missing or invalid authorization token.');
   }
@@ -67,65 +71,51 @@ const verifyAuth = async (event) => {
   return data.users[0];
 };
 
-export const handler = async (event) => {
-  const origin = getAllowedOrigin(event);
+const json = (status, body, origin) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(origin ? { 'Access-Control-Allow-Origin': origin } : {})
+    }
+  });
+
+export default async (req) => {
+  const origin = getAllowedOrigin(req);
 
   // CORS preflight
-  if (event.httpMethod === 'OPTIONS') {
-    return {
-      statusCode: 200,
+  if (req.method === 'OPTIONS') {
+    return new Response('', {
+      status: 200,
       headers: {
         'Access-Control-Allow-Origin': origin,
         'Access-Control-Allow-Headers': 'Content-Type, Authorization',
         'Access-Control-Allow-Methods': 'POST, OPTIONS'
-      },
-      body: ''
-    };
+      }
+    });
   }
 
-  if (event.httpMethod !== 'POST') {
-    return {
-      statusCode: 405,
-      headers: {
-        'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': origin
-      },
-      body: JSON.stringify({ error: 'Method Not Allowed. Use POST.' })
-    };
+  if (req.method !== 'POST') {
+    return json(405, { error: 'Method Not Allowed. Use POST.' }, origin);
   }
 
   try {
-    await verifyAuth(event);
+    await verifyAuth(req);
   } catch (authError) {
-    return {
-      statusCode: 401,
-      headers: {
-        'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': origin
-      },
-      body: JSON.stringify({ error: authError.message })
-    };
-  }
-
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return {
-      statusCode: 500,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: 'Server misconfiguration: GEMINI_API_KEY is missing.' })
-    };
+    return json(401, { error: authError.message }, origin);
   }
 
   try {
-    const payload = JSON.parse(event.body || '{}');
-    const { name, brand, category, description } = payload;
+    let payload = {};
+    try {
+      payload = await req.json();
+    } catch {
+      payload = {};
+    }
+    const { name, brand, category, description } = payload || {};
 
     if (!name || !category) {
-      return {
-        statusCode: 400,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ error: 'Product name and category are required.' })
-      };
+      return json(400, { error: 'Product name and category are required.' });
     }
 
     // Strict JSON Schema prompt
@@ -160,28 +150,17 @@ Return a raw JSON object (without markdown code blocks or formatting) matching t
 }
 Ensure the JSON is valid and can be parsed by JSON.parse(). Provide exactly 5-10 FAQs.`;
 
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.2,
-          responseMimeType: "application/json"
-        }
-      })
+    const ai = new GoogleGenAI({});
+    const response = await ai.models.generateContent({
+      model: 'gemini-flash-latest',
+      contents: prompt,
+      config: {
+        temperature: 0.2,
+        responseMimeType: 'application/json'
+      }
     });
 
-    if (!response.ok) {
-      const errText = await response.text();
-      console.error('Gemini API Error:', errText);
-      throw new Error(`Gemini API failed with status ${response.status}`);
-    }
-
-    const data = await response.json();
-    const rawContent = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    const rawContent = response.text;
 
     if (!rawContent) {
       throw new Error('Gemini API returned empty content');
@@ -189,27 +168,13 @@ Ensure the JSON is valid and can be parsed by JSON.parse(). Provide exactly 5-10
 
     const parsedJson = JSON.parse(rawContent);
 
-    return {
-      statusCode: 200,
-      headers: {
-        'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': origin
-      },
-      body: JSON.stringify(parsedJson)
-    };
+    return json(200, parsedJson, origin);
 
   } catch (err) {
     console.error('[generate-product-content] Error:', err);
-    return {
-      statusCode: 500,
-      headers: {
-        'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': origin
-      },
-      body: JSON.stringify({
-        error: 'Failed to generate product content.',
-        details: err.message
-      })
-    };
+    return json(500, {
+      error: 'Failed to generate product content.',
+      details: err.message
+    }, origin);
   }
 };
