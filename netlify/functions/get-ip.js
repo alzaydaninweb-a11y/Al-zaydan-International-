@@ -1,4 +1,4 @@
-exports.handler = async (event) => {
+export const handler = async (event) => {
   // Extract client IP address from Netlify header fields
   const clientIp = event.headers['client-ip'] || 
                    event.headers['x-nf-client-connection-ip'] || 
