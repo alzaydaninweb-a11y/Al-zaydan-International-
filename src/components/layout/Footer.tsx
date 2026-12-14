@@ -2,11 +2,19 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldCheck, CreditCard, Lock, Award, Instagram, Facebook, Linkedin, Youtube, Twitter, Phone, Mail, MapPin } from 'lucide-react';
 import WhatsAppIcon from '../icons/WhatsAppIcon';
+import BrandLogo from '../ui/BrandLogo';
 import { useStore } from '../../context/StoreContext';
 import { generateSlug } from '../../lib/blogService';
 
 export default function Footer() {
   const { settings, categories, categoryDetails } = useStore();
+  const waDigits = (
+    settings?.whatsappRouting?.contact ||
+    settings?.orderWhatsAppNumber ||
+    settings?.phoneNumber ||
+    ''
+  ).replace(/\D/g, '');
+  const whatsappHref = settings?.whatsappUrl || (waDigits ? `https://wa.me/${waDigits}` : '');
 
   return (
     <footer className="bg-slate-900 border-t border-slate-800 pt-16 pb-32 lg:pb-8 text-sm text-slate-300">
@@ -55,51 +63,83 @@ export default function Footer() {
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-8 md:gap-12 mb-12">
           
           <div className="col-span-2 lg:col-span-2">
-            <Link to="/" className="mb-6 flex items-center gap-2.5 group">
-              <img
-                src="/android-chrome-512x512.png"
-                alt="Al Zaydan International"
-                className="h-8 w-auto object-contain brightness-0 invert shrink-0"
+            <Link to="/" className="mb-6 inline-flex items-center group">
+              <BrandLogo
+                variant="light"
+                size="lg"
+                className="transition-opacity group-hover:opacity-90"
               />
-              <div className="flex flex-col">
-                <span className="text-xl font-extrabold tracking-tight text-white uppercase leading-none group-hover:text-blue-400 transition-colors">Al Zaydan</span>
-                <span className="text-[9px] font-bold tracking-[0.2em] text-blue-500 uppercase mt-1">International</span>
-              </div>
             </Link>
             <p className="text-slate-400 text-sm leading-relaxed max-w-sm mb-6">
               Your trusted partner for certified safety gear, industrial tools, and premium B2B supplies. Operating globally to keep your sites safe and productive.
             </p>
             
             {/* Social Media Icons */}
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3">
               {settings?.instagramUrl && (
-                <a href={settings.instagramUrl} target="_blank" rel="noreferrer" className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 hover:bg-blue-600 hover:text-white transition-colors">
+                <a
+                  href={settings.instagramUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Instagram"
+                  className="w-10 h-10 rounded-full bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] flex items-center justify-center text-white shadow-md shadow-pink-500/20 hover:scale-110 hover:brightness-110 transition-all"
+                >
                   <Instagram className="w-5 h-5" />
                 </a>
               )}
+              {whatsappHref && (
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="WhatsApp"
+                  className="w-10 h-10 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] flex items-center justify-center text-white shadow-md shadow-green-500/20 hover:scale-110 transition-all"
+                >
+                  <WhatsAppIcon className="w-5 h-5" />
+                </a>
+              )}
               {settings?.facebookUrl && (
-                <a href={settings.facebookUrl} target="_blank" rel="noreferrer" className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 hover:bg-blue-600 hover:text-white transition-colors">
+                <a
+                  href={settings.facebookUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Facebook"
+                  className="w-10 h-10 rounded-full bg-[#1877F2] hover:bg-[#166fe5] flex items-center justify-center text-white shadow-md shadow-blue-600/20 hover:scale-110 transition-all"
+                >
                   <Facebook className="w-5 h-5" />
                 </a>
               )}
-              {settings?.linkedinUrl && (
-                <a href={settings.linkedinUrl} target="_blank" rel="noreferrer" className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 hover:bg-blue-600 hover:text-white transition-colors">
-                  <Linkedin className="w-5 h-5" />
-                </a>
-              )}
               {settings?.youtubeUrl && (
-                <a href={settings.youtubeUrl} target="_blank" rel="noreferrer" className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 hover:bg-red-600 hover:text-white transition-colors">
+                <a
+                  href={settings.youtubeUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="YouTube"
+                  className="w-10 h-10 rounded-full bg-[#FF0000] hover:bg-[#e60000] flex items-center justify-center text-white shadow-md shadow-red-600/20 hover:scale-110 transition-all"
+                >
                   <Youtube className="w-5 h-5" />
                 </a>
               )}
-              {settings?.xUrl && (
-                <a href={settings.xUrl} target="_blank" rel="noreferrer" className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 hover:bg-blue-400 hover:text-white transition-colors">
-                  <Twitter className="w-5 h-5" />
+              {settings?.linkedinUrl && (
+                <a
+                  href={settings.linkedinUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="LinkedIn"
+                  className="w-10 h-10 rounded-full bg-[#0A66C2] hover:bg-[#0958a8] flex items-center justify-center text-white shadow-md shadow-blue-700/20 hover:scale-110 transition-all"
+                >
+                  <Linkedin className="w-5 h-5" />
                 </a>
               )}
-              {settings?.whatsappUrl && (
-                <a href={settings.whatsappUrl} target="_blank" rel="noreferrer" className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 hover:bg-green-600 hover:text-white transition-colors">
-                  <WhatsAppIcon className="w-5 h-5" />
+              {settings?.xUrl && (
+                <a
+                  href={settings.xUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="X"
+                  className="w-10 h-10 rounded-full bg-black border border-slate-700 hover:bg-slate-800 flex items-center justify-center text-white shadow-md hover:scale-110 transition-all"
+                >
+                  <Twitter className="w-5 h-5" />
                 </a>
               )}
             </div>

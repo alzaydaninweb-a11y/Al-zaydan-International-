@@ -9,6 +9,7 @@ import { generateSlug } from '../../lib/blogService';
 import SmartSearchDropdown, {
   getRecentSearches, saveRecentSearch, removeRecentSearch
 } from '../ui/SmartSearchDropdown';
+import BrandLogo from '../ui/BrandLogo';
 
 const LANGUAGES = [
   { label: 'English', code: 'en' },
@@ -190,21 +191,17 @@ export default function Navbar() {
     <header className="sticky top-0 z-50 w-full bg-white border-b border-gray-200 font-sans">
 
       {/* ─── DESKTOP HEADER (SINGLE UNIFIED BAR) ─── */}
-      <div className="hidden lg:block max-w-[1400px] mx-auto px-6 py-3.5">
+      <div className="hidden lg:block max-w-[1400px] mx-auto px-6 py-2.5">
         <div className="flex items-center justify-between gap-6">
 
           {/* Logo */}
           <div className="flex items-center shrink-0">
-            <Link to="/" className="flex items-center gap-2.5 group">
-              <img
-                src="/android-chrome-512x512.png"
-                alt="Al Zaydan International"
-                className="h-8 md:h-9 w-auto object-contain shrink-0"
+            <Link to="/" className="flex items-center group">
+              <BrandLogo
+                variant="dark"
+                size="md"
+                className="transition-transform duration-200 group-hover:scale-[1.02]"
               />
-              <div className="flex flex-col">
-                <span className="text-xl font-extrabold tracking-tight text-slate-900 uppercase leading-none group-hover:text-blue-600 transition-colors">Al Zaydan</span>
-                <span className="text-[9px] font-bold tracking-[0.2em] text-blue-600 uppercase mt-1">International</span>
-              </div>
             </Link>
           </div>
 
@@ -214,11 +211,11 @@ export default function Navbar() {
               <div key={item.label} className="relative group shrink-0">
                 <Link
                   to={item.to}
-                  className={`flex items-center gap-1 px-3 py-2 text-[13.5px] font-semibold whitespace-nowrap rounded-lg transition-colors ${
+                  className={`flex items-center gap-1 px-3.5 py-2 text-[13.5px] font-semibold whitespace-nowrap rounded-lg transition-all ${
                     item.highlight 
-                      ? 'text-[#0052d9] font-bold bg-blue-50/80 hover:bg-blue-100/80' 
+                      ? 'bg-[#0052d9] hover:bg-blue-700 text-white font-bold px-4 shadow-xs' 
                       : isActive(item.to, item.label)
-                        ? 'text-[#0052d9] font-bold bg-blue-50/50'
+                        ? 'text-[#0052d9] font-bold bg-blue-50/70'
                         : 'text-gray-700 hover:text-[#0052d9] hover:bg-gray-50'
                   }`}
                 >
@@ -261,7 +258,7 @@ export default function Navbar() {
           </nav>
 
           {/* Right Links */}
-          <div className="flex items-center gap-5 text-gray-600 shrink-0 text-[13px] font-medium">
+          <div className="flex items-center gap-4 pl-5 border-l border-gray-200 text-gray-600 shrink-0 text-[13px] font-medium">
             <div className="relative group cursor-pointer flex items-center gap-1.5 hover:text-blue-600 py-2">
               <Globe className="w-4 h-4 text-gray-400 group-hover:text-blue-500 transition-colors" />
               <span className="font-semibold">{language}</span>
@@ -304,16 +301,8 @@ export default function Navbar() {
               <Menu className="w-6 h-6 text-gray-700" />
             </button>
 
-            <Link to="/" className="flex items-center gap-2 group">
-              <img
-                src="/android-chrome-512x512.png"
-                alt="Al Zaydan International"
-                className="h-7 w-auto object-contain shrink-0"
-              />
-              <div className="flex flex-col">
-                <span className="text-lg font-extrabold tracking-tight text-slate-900 uppercase leading-none group-hover:text-blue-600 transition-colors">Al Zaydan</span>
-                <span className="text-[8px] font-bold tracking-[0.2em] text-blue-600 uppercase mt-0.5">International</span>
-              </div>
+            <Link to="/" className="flex items-center group">
+              <BrandLogo variant="dark" size="sm" />
             </Link>
           </div>
 

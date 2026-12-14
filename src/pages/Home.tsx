@@ -599,13 +599,13 @@ export default function Home() {
     const waUrl = waNumber ? `https://wa.me/${waNumber.replace(/\D/g, '')}?text=${waMsg}` : '#';
 
     return (
-      <div className="relative w-full h-[510px] sm:h-[545px] [perspective:1200px]">
+      <div className="relative w-full h-[455px] sm:h-[485px] [perspective:1200px]">
         <div className={`relative w-full h-full transition-transform duration-700 [transform-style:preserve-3d] ${
           isFlipped ? '[transform:rotateY(180deg)]' : ''
         }`}>
           
           {/* ─── FRONT FACE ─── */}
-          <div className={`absolute inset-0 [backface-visibility:hidden] bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-[0_20px_50px_rgba(0,0,0,0.12)] flex flex-col justify-between h-full group transition-all duration-500 ${
+          <div className={`absolute inset-0 [backface-visibility:hidden] bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-[0_20px_50px_rgba(0,0,0,0.12)] flex flex-col justify-between h-full group transition-all duration-500 ${
             isCenter ? 'ring-1 ring-slate-900/5 hover:border-blue-400' : 'opacity-90'
           }`}>
             
@@ -629,7 +629,7 @@ export default function Home() {
 
               {/* Product Center Image */}
               <Link to={cardData.linkUrl} className="block" onClick={e => { if (!isCenter) e.preventDefault(); }}>
-                <div className="h-[175px] sm:h-[205px] w-full flex items-center justify-center p-2 mb-3 bg-white overflow-hidden rounded-2xl">
+                <div className="h-[140px] sm:h-[165px] w-full flex items-center justify-center p-2 mb-2 bg-white overflow-hidden rounded-2xl">
                   <img
                     src={cardData.image}
                     alt={cardData.name}
@@ -664,7 +664,7 @@ export default function Home() {
               )}
 
               {/* Price Block */}
-              <div className="pt-2.5 border-t border-slate-100 mb-3.5">
+              <div className="pt-2 border-t border-slate-100 mb-2.5">
                 {cardData.price > 0 ? (
                   <div className="flex items-baseline gap-2 flex-wrap">
                     <span className="text-xl sm:text-2xl font-black text-slate-900">
@@ -769,7 +769,7 @@ export default function Home() {
 
           {/* ─── BACK FACE (PRICE TABLE SPECIFICATION MATRIX) ─── */}
           {hasPriceTable && (
-            <div className={`absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)] bg-white rounded-3xl p-5 sm:p-6 border border-blue-300 shadow-[0_20px_50px_rgba(0,82,217,0.12)] flex flex-col justify-between h-full group transition-all duration-500 ${
+            <div className={`absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)] bg-white rounded-3xl p-4 sm:p-5 border border-blue-300 shadow-[0_20px_50px_rgba(0,82,217,0.12)] flex flex-col justify-between h-full group transition-all duration-500 ${
               isCenter ? 'ring-2 ring-blue-500/20' : 'opacity-90'
             }`}>
               {/* Back Header */}
@@ -868,24 +868,22 @@ export default function Home() {
     <div className="flex flex-col min-h-screen bg-[#f5f7fa] font-sans">
       
       {/* ─── SECTION 1: HERO (ENLARGED + AUTO-SCROLLING CATEGORIES) ─── */}
-      <section className="relative bg-[#eff1f3] border-b border-slate-200/80 z-20 py-14 sm:py-20 lg:py-24 xl:py-28 overflow-hidden">
+      <section className="relative bg-gradient-to-br from-[#f8fbff] via-[#f0f6fe] to-[#e4effe] border-b border-slate-200/80 z-20 py-7 sm:py-9 lg:py-10 xl:py-12 overflow-hidden">
         {/* Dynamic Background Image Layer with Configured Opacity */}
-        {heroConfig?.bgImageUrl && (
-          <div
-            className="absolute inset-0 pointer-events-none z-0 bg-cover bg-center transition-opacity duration-700"
-            style={{
-              backgroundImage: `url(${heroConfig.bgImageUrl})`,
-              opacity: (heroConfig.bgOpacity ?? 15) / 100,
-            }}
-          />
-        )}
+        <div
+          className="absolute inset-0 pointer-events-none z-0 bg-cover bg-center transition-opacity duration-700"
+          style={{
+            backgroundImage: `url(${heroConfig?.bgImageUrl || '/hero-map.png'})`,
+            opacity: (heroConfig?.bgOpacity ?? 18) / 100,
+          }}
+        />
 
         <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-12 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
 
             {/* Left Column: Typography + Floating Search Bar + Auto-scrolling Categories */}
             <div className="lg:col-span-6 xl:col-span-7 flex flex-col justify-center relative z-30">
-              <h1 className="text-4xl sm:text-5xl lg:text-[60px] xl:text-[68px] font-black text-[#192434] tracking-tight leading-[1.08] mb-6">
+              <h1 className="text-3xl sm:text-4xl lg:text-[48px] xl:text-[54px] font-black text-[#0f1f38] tracking-tight leading-[1.08] mb-5">
                 {heroConfig?.titleLine1 !== undefined ? (
                   <>
                     {heroConfig.titleLine1} <br className="hidden sm:inline" />
@@ -902,7 +900,7 @@ export default function Home() {
                 )}
               </h1>
 
-              <p className="text-slate-500 text-sm sm:text-base lg:text-[17px] leading-relaxed max-w-[500px] mb-9 font-medium">
+              <p className="text-slate-600 text-sm sm:text-[15px] lg:text-base leading-relaxed max-w-[500px] mb-6 font-medium border-l-[3px] border-[#0052d9] pl-4">
                 {heroConfig?.description !== undefined ? heroConfig.description : 'Direct UAE & GCC wholesale supply of certified traffic safety equipment, reflective materials, industrial adhesive tapes, and packaging supplies.'}
               </p>
 
@@ -918,10 +916,11 @@ export default function Home() {
                 {/* Main Pill Capsule Form */}
                 <form
                   onSubmit={handleHeroSearch}
-                  className="relative z-10 bg-white rounded-full p-2.5 pl-6 sm:pl-8 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.12)] border border-slate-100 flex items-center justify-between gap-3 transition-shadow focus-within:shadow-[0_22px_55px_-12px_rgba(0,82,217,0.18)]"
+                  className="relative z-10 bg-white rounded-full p-2 pl-5 sm:pl-6 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.12)] border border-slate-100 flex items-center justify-between gap-3 transition-shadow focus-within:shadow-[0_22px_55px_-12px_rgba(0,82,217,0.18)]"
                 >
+                  <Search className="w-5 h-5 text-slate-700 shrink-0" />
                   <div className="flex flex-col flex-1 min-w-0 pr-2">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none mb-1 select-none">
+                    <label className="text-[10.5px] font-extrabold text-slate-900 uppercase tracking-wider leading-none mb-1 select-none">
                       Search materials or categories
                     </label>
                     <input
@@ -933,17 +932,18 @@ export default function Home() {
                         setShowHeroDropdown(true);
                       }}
                       onFocus={() => setShowHeroDropdown(true)}
-                      placeholder={heroConfig?.searchPlaceholder || "e.g. Reflective tape, Safety cones..."}
-                      className="w-full bg-transparent text-sm sm:text-base font-bold text-slate-800 placeholder:text-slate-300 placeholder:font-normal outline-none truncate"
+                      placeholder={heroConfig?.searchPlaceholder || "Search products, brands or categories..."}
+                      className="w-full bg-transparent text-sm font-semibold text-slate-800 placeholder:text-slate-400 placeholder:font-normal outline-none truncate"
                       autoComplete="off"
                     />
                   </div>
 
                   <button
                     type="submit"
-                    className="bg-[#0052d9] hover:bg-blue-700 active:bg-blue-800 text-white px-7 sm:px-9 py-3.5 rounded-full font-bold text-sm shadow-md shadow-blue-600/20 transition-all shrink-0 flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-95 cursor-pointer"
+                    className="bg-[#0052d9] hover:bg-blue-700 active:bg-blue-800 text-white px-6 sm:px-7 py-3 rounded-full font-bold text-sm shadow-md shadow-blue-600/20 transition-all shrink-0 flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-95 cursor-pointer"
                   >
                     <span>{heroConfig?.buttonText || 'Get Started'}</span>
+                    <ArrowRight className="w-4 h-4" />
                   </button>
                 </form>
 
@@ -977,7 +977,7 @@ export default function Home() {
               </div>
 
               {/* ── Auto-scrolling Horizontal All-Categories Strip ── */}
-              <div className="relative mt-8 w-full max-w-[580px] overflow-hidden group">
+              <div className="relative mt-6 w-full max-w-[580px] overflow-hidden group">
                 <div className="flex items-center gap-2.5">
                   <span className="font-extrabold text-slate-400 uppercase tracking-wider text-[10px] shrink-0 flex items-center gap-1 pl-1 select-none">
                     <Sparkles className="w-3 h-3 text-blue-500" />
@@ -1009,7 +1009,7 @@ export default function Home() {
 
             {/* Right Column: 3D Rotating 3-Card Smooth Deck (Straight cards, no slope) */}
             <div 
-              className="lg:col-span-6 xl:col-span-5 relative flex items-center justify-center min-h-[560px] lg:min-h-[620px] select-none"
+              className="lg:col-span-6 xl:col-span-5 relative flex items-center justify-center min-h-[470px] lg:min-h-[505px] select-none"
               onMouseEnter={() => setIsDeckPaused(true)}
               onMouseLeave={() => setIsDeckPaused(false)}
             >
@@ -1029,7 +1029,7 @@ export default function Home() {
               </div>
 
               {/* Smooth Straight 3D Carousel Stage */}
-              <div className="relative w-full max-w-[560px] h-[550px] sm:h-[580px] flex items-center justify-center">
+              <div className="relative w-full max-w-[560px] h-[465px] sm:h-[495px] flex items-center justify-center">
                 {cardIds.map((cardId, i) => {
                   const N = totalCards;
                   const currentIndex = ((activeDeckIndex % N) + N) % N;
