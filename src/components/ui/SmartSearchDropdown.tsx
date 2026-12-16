@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search, Clock, TrendingUp, Package, Tag, X, ArrowRight } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { generateSlug } from '../../lib/blogService';
+import { matchesProductSearch } from '../../lib/searchMatcher';
 
 /* ─── Static procurement search suggestions ────────────────────────────────── */
 export const POPULAR_SEARCHES = [
@@ -95,12 +96,7 @@ export default function SmartSearchDropdown({
 
   /* ── Filtered products ── */
   const matchedProducts = trimmed.length >= 1
-    ? products.filter(p =>
-        (p.name || '').toLowerCase().includes(trimmed) ||
-        (p.category || '').toLowerCase().includes(trimmed) ||
-        ((p as any).sku || '').toLowerCase().includes(trimmed) ||
-        (p.brand || '').toLowerCase().includes(trimmed)
-      ).slice(0, 5)
+    ? products.filter(p => matchesProductSearch(p, trimmed)).slice(0, 5)
     : [];
 
   /* ── Filtered categories ── */

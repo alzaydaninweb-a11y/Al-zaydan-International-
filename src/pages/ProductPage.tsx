@@ -16,7 +16,7 @@ import { sendEmail } from '../lib/emailService';
 export default function ProductPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
-  const { products, categoryDetails, categories, productsLoaded, settings, imagesSeo } = useStore();
+  const { products, categoryDetails, categories, productsLoaded, firestoreError, settings, imagesSeo } = useStore();
   const { addToCart } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [isAdded, setIsAdded] = useState(false);
@@ -138,18 +138,25 @@ Customer Information:
     return generateProductSEO(product);
   }, [product]);
 
+  const safeParamSlug = (slug || '').replace(/^\/+|\/+$/g, '').trim();
+  const isTrulyMissingProduct = Boolean(!product && productsLoaded && !firestoreError);
+  const fallbackCanonical = safeParamSlug
+    ? `https://alzaydaninternational.com/product/${safeParamSlug}/`
+    : 'https://alzaydaninternational.com/';
+
   useSEO({
-    title: seoData ? seoData.title : 'Loading Product...',
+    title: seoData ? seoData.title : `${safeParamSlug.replace(/-/g, ' ')} | Al Zaydan International`,
     description: seoData ? seoData.description : '',
-    canonical: seoData ? seoData.canonical : '',
+    canonical: seoData ? seoData.canonical : fallbackCanonical,
     ogTitle: seoData?.ogTitle,
     ogDescription: seoData?.ogDescription,
     ogImage: seoData?.ogImage,
     twitterTitle: seoData?.twitterTitle,
     twitterDescription: seoData?.twitterDescription,
     twitterImage: seoData?.twitterImage,
-    noIndex: seoData?.noIndex,
+    noIndex: seoData ? seoData.noIndex : isTrulyMissingProduct,
     noFollow: seoData?.noFollow,
+    skip: !product && !isTrulyMissingProduct,
     schema: productSchemaArray,
   });
 
@@ -274,9 +281,30 @@ Customer Information:
     );
   }
 
-  if (!product && productsLoaded) {
+  if (isTrulyMissingProduct) {
     const fallbackQuery = (slug || '').replace(/-/g, ' ').trim();
-    return <Navigate to={`/search?q=${encodeURIComponent(fallbackQuery)}`} replace />;
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center bg-white px-4 text-center">
+        <h1 className="text-2xl font-extrabold text-slate-900 mb-2">Product Not Found</h1>
+        <p className="text-sm text-slate-500 mb-6 max-w-md">
+          This product may have been updated or moved. Search our catalog to find the matching model.
+        </p>
+        <div className="flex items-center gap-3">
+          <Link
+            to={`/search/?q=${encodeURIComponent(fallbackQuery)}`}
+            className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-lg transition-colors"
+          >
+            Search &ldquo;{fallbackQuery}&rdquo;
+          </Link>
+          <Link
+            to="/categories/"
+            className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold rounded-lg transition-colors"
+          >
+            Browse Categories
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   if (slug === product.id) {

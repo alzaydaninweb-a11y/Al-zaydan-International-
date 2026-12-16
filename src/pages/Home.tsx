@@ -833,22 +833,14 @@ export default function Home() {
 
             {/* Left Column: Typography + Floating Search Bar + Auto-scrolling Categories */}
             <div className="lg:col-span-6 xl:col-span-7 flex flex-col justify-center relative z-30">
-              <h1 className="text-3xl sm:text-4xl lg:text-[48px] xl:text-[54px] font-black text-[#0f1f38] tracking-tight leading-[1.08] mb-5">
-                {heroConfig?.titleLine1 !== undefined ? (
-                  <>
-                    {heroConfig.titleLine1} <br className="hidden sm:inline" />
-                    {heroConfig.titleHighlight && (
-                      <span className="text-[#0052d9]">{heroConfig.titleHighlight}</span>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    Materials <br className="hidden sm:inline" />
-                    that help you <br className="hidden sm:inline" />
-                    stay <span className="text-[#0052d9]">focus</span>
-                  </>
-                )}
+              <h1 className="text-3xl sm:text-4xl lg:text-[44px] xl:text-[50px] font-black text-[#0f1f38] tracking-tight leading-[1.08] mb-3.5">
+                Industrial Supplies &amp; Traffic Safety Equipment{' '}
+                <span className="text-[#0052d9]">Supplier in UAE</span>
               </h1>
+
+              <p className="text-[#0052d9] font-bold text-sm sm:text-base lg:text-[17px] tracking-tight mb-2.5">
+                Connecting global manufacturers to your business
+              </p>
 
               <p className="text-slate-600 text-sm sm:text-[15px] lg:text-base leading-relaxed max-w-[500px] mb-6 font-medium border-l-[3px] border-[#0052d9] pl-4">
                 {heroConfig?.description !== undefined ? heroConfig.description : 'Direct UAE & GCC wholesale supply of certified traffic safety equipment, reflective materials, industrial adhesive tapes, and packaging supplies.'}
@@ -1318,11 +1310,11 @@ onMouseLeave={() => setIsFeaturedPaused(false)}
       <section className="py-16 bg-white border-t border-gray-200">
         <div className="max-w-[1400px] mx-auto px-6 text-gray-600 text-[13.5px] leading-relaxed">
           
-          {/* Main H1 Title */}
+          {/* Section Heading (single page H1 stays in visible Hero above) */}
           <div className="border-b border-gray-100 pb-6 mb-8 text-center sm:text-left">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight leading-tight">
-              Industrial Supplies, Traffic Safety Equipment &amp; Reflective Materials Supplier in UAE
-            </h1>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight leading-tight">
+              B2B Procurement, Safety Gear &amp; Reflective Materials Supplier in UAE
+            </h2>
             <p className="mt-3 text-gray-500 text-[14.5px] max-w-[950px] leading-relaxed">
               Welcome to <strong>Al Zaydan International FZE</strong>, your premier Ajman-based B2B sourcing and distribution partner. Operating as a leading <strong>uae material sourcing company</strong>, we specialize in wholesale industrial materials supply across the United Arab Emirates and the GCC. We bridge the gap between global manufacturing plants and industrial buyers, providing contractors, developers, government bodies, and manufacturing businesses with certified equipment and verified solutions.
             </p>

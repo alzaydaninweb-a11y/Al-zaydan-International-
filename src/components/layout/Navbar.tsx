@@ -121,7 +121,7 @@ export default function Navbar() {
     if (!trimmed) return;
     saveRecentSearch(trimmed);
     setRecentSearches(getRecentSearches());
-    navigate(`/search?q=${encodeURIComponent(trimmed)}`);
+    navigate(`/search/?q=${encodeURIComponent(trimmed)}`);
     setSearchQuery('');
     setShowDropdown(false);
     setFocusedIndex(-1);
@@ -135,7 +135,7 @@ export default function Navbar() {
   const handleSelectProduct = useCallback((id: string) => {
     const prod = products.find(p => p.id === id);
     const prodSlug = prod ? (prod.slug || generateSlug(prod.name)) : id;
-    navigate(`/product/${prodSlug}`);
+    navigate(`/product/${prodSlug}/`);
     setSearchQuery('');
     setShowDropdown(false);
     setFocusedIndex(-1);

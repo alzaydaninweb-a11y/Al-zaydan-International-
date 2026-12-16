@@ -353,6 +353,18 @@
   status = 301
   force  = true
 
+# -- Legacy / Renamed Product 301 Redirects ----------------------------------
+[[redirects]]
+  from   = "/product/tesa-4338-tape"
+  to     = "/product/tesa-4338-high-performance-masking-tape-for-high-temperature-paint-masking/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/product/tesa-4338-tape/"
+  to     = "/product/tesa-4338-high-performance-masking-tape-for-high-temperature-paint-masking/"
+  status = 301
+  force  = true
+
 # -- Static Sitemaps in dist/ are served first; Netlify function is non-forced fallback --
 [[redirects]]
   from   = "/sitemap.xml"

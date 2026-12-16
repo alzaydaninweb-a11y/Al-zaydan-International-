@@ -10,6 +10,7 @@ interface SEOProps {
   schema?: object | object[];
   noIndex?: boolean;
   noFollow?: boolean;
+  skip?: boolean;
   ogTitle?: string;
   ogDescription?: string;
   twitterTitle?: string;
@@ -23,13 +24,17 @@ function shouldForceNoIndex(): boolean {
   if (typeof window === 'undefined') return false;
   const { pathname, search } = window.location;
   const lowerPath = pathname.toLowerCase();
+
   if (NOINDEX_PATH_PREFIXES.some(p => lowerPath === p || lowerPath.startsWith(`${p}/`))) {
     return true;
   }
+
   const params = new URLSearchParams(search);
-  if (lowerPath.startsWith('/contact') && params.has('inquiry')) {
+  if ((lowerPath === '/contact' || lowerPath.startsWith('/contact/')) && params.has('inquiry')) {
     return true;
   }
+
+  // Only query-string filter/sort params trigger noindex; clean /category/:slug/ and /product/:slug/ stay indexable
   if (
     params.has('filter') ||
     params.has('sort') ||
@@ -56,6 +61,7 @@ export function useSEO({
   schema,
   noIndex,
   noFollow,
+  skip,
   ogTitle,
   ogDescription,
   twitterTitle,
@@ -63,12 +69,16 @@ export function useSEO({
   twitterImage,
 }: SEOProps) {
   useEffect(() => {
+    if (skip) return;
+
     const resolvedImage = (ogImage || `${BASE_URL}/images/og-banner.jpg`)
       .replace(/^https?:\/\/www\.alzaydaninternational\.com/i, BASE_URL);
 
-    const resolvedCanonical = normalizeCanonicalUrl(
-      canonical || `${BASE_URL}${window.location.pathname}`
-    );
+    const safeInputCanonical = canonical && !/\/category\/\/$|\/product\/\/$/i.test(canonical.trim())
+      ? canonical
+      : `${BASE_URL}${window.location.pathname}`;
+
+    const resolvedCanonical = normalizeCanonicalUrl(safeInputCanonical);
 
     // ── Title ──────────────────────────────────────────────────────────────
     document.title = title;

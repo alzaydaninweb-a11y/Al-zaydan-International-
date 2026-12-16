@@ -7,6 +7,8 @@ import { useSEO } from '../lib/useSEO';
 import { generateSlug } from '../lib/blogService';
 import { generateOrganizationSchema, generateBreadcrumbSchema, generateItemListSchema } from '../lib/schemaGenerator';
 import { generateCategorySEO } from '../lib/seoGenerator';
+import { matchesProductSearch } from '../lib/searchMatcher';
+import seoCatalogConfig from '../data/seoCatalogConfig.json';
 import SmartSearchDropdown, { getRecentSearches, saveRecentSearch, removeRecentSearch } from '../components/ui/SmartSearchDropdown';
 
 // ─── Collapsible filter section ───────────────────────────────────────────────
@@ -120,11 +122,28 @@ function CategoryNode({
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
+const CANONICAL_CATEGORY_SLUGS: Record<string, string> = {
+  'packaging-tapes-adhesives': 'Packaging, Tapes & Adhesives',
+  'road-safety-traffic-solar': 'Road Safety, Traffic & Solar',
+  'chocolates-food-beverages': 'Chocolates, Food & Beverages',
+  'industrial-blades-machine-components': 'Industrial Blades & Machine Components',
+  'label-printers-consumables': 'Label Printers & Consumables',
+  'perfume-bottles-custom-packaging': 'Perfume Bottles & Custom Packaging',
+  'automotive-spare-parts': 'Automotive Spare Parts',
+  'home-improvement-household-solutions': 'Home Improvement & Household Solutions',
+  'printing-filtration-engraving': 'Printing, Filtration & Engraving',
+  'electronics-data-accessories': 'Mobile, Electronics & Data Accessories',
+  'mobile-electronics-data-accessories': 'Mobile, Electronics & Data Accessories',
+  'foodservice-bakery-kitchen-supplies': 'Foodservice, Bakery & Kitchen Supplies',
+  'signage-led-electrical': 'Signage, LED & Electrical',
+};
+
 export default function SearchPage() {
-  const { products: ALL_PRODUCTS, categories: ALL_CATEGORIES, categoryDetails } = useStore();
+  const { products: ALL_PRODUCTS, categories: ALL_CATEGORIES, categoryDetails, productsLoaded, firestoreError } = useStore();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { slug, page: pageParam } = useParams();
+  const { slug: rawSlug, page: pageParam } = useParams();
+  const slug = (rawSlug || '').replace(/^\/+|\/+$/g, '').trim();
 
   const currentPage = useMemo(() => {
     if (!slug) return 1;
@@ -135,15 +154,16 @@ export default function SearchPage() {
 
   const matchedCategory = useMemo(() => {
     if (!slug) return null;
-    return Object.values(categoryDetails || {}).find(c => c.slug === slug) || null;
+    return Object.values(categoryDetails || {}).find((c: any) => c.slug === slug) || null;
   }, [slug, categoryDetails]);
 
   const fallbackCategoryName = useMemo(() => {
     if (!slug || matchedCategory) return '';
-    return ALL_CATEGORIES.find(c => generateSlug(c) === slug) || '';
+    return ALL_CATEGORIES.find(c => generateSlug(c) === slug) || CANONICAL_CATEGORY_SLUGS[slug] || '';
   }, [slug, matchedCategory, ALL_CATEGORIES]);
 
-  const matchedCategoryName = matchedCategory ? matchedCategory.name : fallbackCategoryName;
+  const matchedCategoryName = matchedCategory ? (matchedCategory as any).name : fallbackCategoryName;
+  const isKnownCategory = Boolean(matchedCategory || fallbackCategoryName);
   const categoryQuery  = matchedCategoryName || (searchParams.get('category') ?? '');
   const searchQuery    = searchParams.get('q')          ?? '';
 
@@ -236,12 +256,7 @@ export default function SearchPage() {
     let result = ALL_PRODUCTS;
 
     if (searchQuery) {
-      const q = (searchQuery || '').toLowerCase();
-      result = result.filter(p =>
-        (p.name || '').toLowerCase().includes(q) ||
-        (p.category || '').toLowerCase().includes(q) ||
-        (p.brand || '').toLowerCase().includes(q)
-      );
+      result = result.filter(p => matchesProductSearch(p, searchQuery));
     }
     
     if (selCategory) {
@@ -272,24 +287,33 @@ export default function SearchPage() {
   }, [slug, filteredProducts, currentPage, totalPages]);
 
   const categorySlug = useMemo(() => {
-    if (!selCategory) return slug || '';
-    const details = Object.values(categoryDetails || {}).find(c => c.name === selCategory);
-    return details?.slug || generateSlug(selCategory);
-  }, [selCategory, categoryDetails, slug]);
+    if (slug) {
+      const details = selCategory
+        ? Object.values(categoryDetails || {}).find((c: any) => c.name === selCategory)
+        : matchedCategory;
+      return (details as any)?.slug || (selCategory ? generateSlug(selCategory) : '') || slug;
+    }
+    if (!selCategory) return '';
+    const details = Object.values(categoryDetails || {}).find((c: any) => c.name === selCategory);
+    return (details as any)?.slug || generateSlug(selCategory);
+  }, [selCategory, categoryDetails, matchedCategory, slug]);
 
   const resolvedCanonical = useMemo(() => {
     if (slug) {
+      const safeSlug = categorySlug || slug;
       return currentPage > 1
-        ? `https://alzaydaninternational.com/category/${categorySlug}/page/${currentPage}/`
-        : `https://alzaydaninternational.com/category/${categorySlug}/`;
+        ? `https://alzaydaninternational.com/category/${safeSlug}/page/${currentPage}/`
+        : `https://alzaydaninternational.com/category/${safeSlug}/`;
     }
     return `https://alzaydaninternational.com/search/`;
   }, [slug, categorySlug, currentPage]);
 
   const categorySchemaArray = useMemo(() => {
-    const pageName = searchQuery ? `Search results for ${searchQuery}` : selCategory ? selCategory : 'All Products';
-    const baseUrl = slug ? `/category/${categorySlug}/` : '/search/';
-    const pageUrl = slug && currentPage > 1 ? `/category/${categorySlug}/page/${currentPage}/` : baseUrl;
+    const fallbackSlugLabel = slug ? slug.replace(/-/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase()) : 'All Products';
+    const pageName = searchQuery ? `Search results for ${searchQuery}` : selCategory ? selCategory : fallbackSlugLabel;
+    const safeSlug = categorySlug || slug;
+    const baseUrl = slug && safeSlug ? `/category/${safeSlug}/` : '/search/';
+    const pageUrl = slug && safeSlug && currentPage > 1 ? `/category/${safeSlug}/page/${currentPage}/` : baseUrl;
     const breadcrumbs = [
       { name: 'Home', url: '/' },
       { name: pageName, url: baseUrl },
@@ -317,17 +341,35 @@ export default function SearchPage() {
     );
   }, [searchParams, selBrands.length]);
 
+  const isLegacyRedirectSlug = Boolean(
+    slug && ((seoCatalogConfig.legacyCategoryRedirects as Record<string, string>)[slug] || slug === 'bulk-deals' || slug === 'bulk-offers')
+  );
+
+  // Only truly non-existent category URLs (after full load with no errors) may be noindex
+  const isTrulyNonExistentCategory = Boolean(
+    slug && !isKnownCategory && !isLegacyRedirectSlug && productsLoaded && !firestoreError
+  );
+
   const seoData = useMemo(() => {
     if (searchQuery) {
       const title = `"${searchQuery}" | Al Zaydan International — UAE Industrial`;
       const description = `Search results for "${searchQuery}" at Al Zaydan International.`;
       return generateCategorySEO(title, 'search', { seoTitle: title, metaDescription: description, noIndex: true });
     }
+    if (slug) {
+      const catTitleName = selCategory || slug.replace(/-/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase());
+      const safeSlug = categorySlug || slug;
+      return generateCategorySEO(catTitleName, safeSlug, {
+        ...(matchedCategory as any),
+        page: currentPage,
+        noIndex: Boolean((matchedCategory as any)?.noIndex) || hasFilterOrSortParams || isTrulyNonExistentCategory,
+      });
+    }
     if (selCategory) {
       return generateCategorySEO(selCategory, categorySlug || generateSlug(selCategory), {
-        ...matchedCategory,
+        ...(matchedCategory as any),
         page: currentPage,
-        noIndex: Boolean(matchedCategory?.noIndex) || hasFilterOrSortParams,
+        noIndex: Boolean((matchedCategory as any)?.noIndex) || hasFilterOrSortParams,
       });
     }
     return generateCategorySEO('All Products', 'search', {
@@ -335,7 +377,10 @@ export default function SearchPage() {
       metaDescription: 'Browse Al Zaydan\'s full product catalogue — traffic safety equipment, reflective sheeting, road marking materials, packaging supplies and more.',
       noIndex: true,
     });
-  }, [searchQuery, selCategory, categorySlug, matchedCategory, hasFilterOrSortParams, currentPage]);
+  }, [searchQuery, slug, selCategory, categorySlug, matchedCategory, hasFilterOrSortParams, currentPage, isTrulyNonExistentCategory]);
+
+  // If category route is valid but data failed/hasn't loaded yet, preserve pre-rendered SEO & indexability
+  const preservePrerenderCategorySEO = Boolean(slug && !selCategory && !isTrulyNonExistentCategory);
 
   useSEO({
     title: seoData.title,
@@ -347,8 +392,9 @@ export default function SearchPage() {
     twitterTitle: seoData.twitterTitle,
     twitterDescription: seoData.twitterDescription,
     twitterImage: seoData.twitterImage,
-    noIndex: !slug || hasFilterOrSortParams || seoData.noIndex,
+    noIndex: !slug ? true : (hasFilterOrSortParams || isTrulyNonExistentCategory || Boolean((matchedCategory as any)?.noIndex)),
     noFollow: seoData.noFollow,
+    skip: preservePrerenderCategorySEO,
     schema: categorySchemaArray,
   });
 
@@ -517,7 +563,7 @@ export default function SearchPage() {
     ) : null
   );
 
-  const pageLabel = selCategory || searchQuery || 'All Products';
+  const pageLabel = selCategory || searchQuery || (slug ? slug.replace(/-/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase()) : 'All Products');
   const topLevelCategories = ALL_CATEGORIES.filter(c => !(categoryDetails?.[c]?.parentId));
 
   return (
@@ -532,7 +578,9 @@ export default function SearchPage() {
             <div className="flex items-center text-[13px] text-slate-500 font-medium">
               <Link to="/" className="hover:text-slate-900 transition-colors">Home</Link>
               <span className="mx-1.5 text-slate-300">/</span>
-              <span className="text-slate-900 font-bold truncate max-w-[200px] sm:max-w-[320px]">{pageLabel}</span>
+              <h1 className="text-slate-900 font-bold text-[13px] truncate max-w-[220px] sm:max-w-[360px] m-0 leading-normal">
+                {pageLabel}{currentPage > 1 ? ` (Page ${currentPage})` : ''}
+              </h1>
             </div>
           </div>
 

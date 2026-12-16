@@ -133,6 +133,12 @@ function RedirectController() {
       }
     }
 
+    // Removed / renamed product slug redirect
+    if (currentPath === '/product/tesa-4338-tape') {
+      navigate('/product/tesa-4338-high-performance-masking-tape-for-high-temperature-paint-masking/', { replace: true });
+      return;
+    }
+
     if (!redirects || redirects.length === 0) return;
 
     const matched = redirects.find(r => {

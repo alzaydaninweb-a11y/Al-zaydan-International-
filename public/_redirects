@@ -59,4 +59,8 @@
 /category/bulk-offers                       /search/                                         301!
 /category/bulk-offers/                      /search/                                         301!
 
+# Legacy removed/renamed product 301 redirects
+/product/tesa-4338-tape                     /product/tesa-4338-high-performance-masking-tape-for-high-temperature-paint-masking/  301!
+/product/tesa-4338-tape/                    /product/tesa-4338-high-performance-masking-tape-for-high-temperature-paint-masking/  301!
+
 /*                            /index.html                                  200

@@ -1046,6 +1046,10 @@ async function main() {
     }
   }
 
+  redirectLines.push('', '# Removed / renamed legacy product slug 301 redirects');
+  redirectLines.push('/product/tesa-4338-tape   /product/tesa-4338-high-performance-masking-tape-for-high-temperature-paint-masking/  301!');
+  redirectLines.push('/product/tesa-4338-tape/  /product/tesa-4338-high-performance-masking-tape-for-high-temperature-paint-masking/  301!');
+
   redirectLines.push('', '# Redirect legacy product ID URLs to canonical product slug URLs');
   for (const p of products) {
     if (!p.id) continue;
