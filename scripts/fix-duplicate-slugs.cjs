@@ -181,10 +181,11 @@ async function signInAdmin() {
     for (let i = 1; i < sorted.length; i++) {
       const item = sorted[i];
       const suffix = deriveVariantSuffix(item);
-      let candidate = `${baseSlug.slice(0, 68)}-${suffix}`;
+      const trimmedBase = baseSlug.length > 52 ? baseSlug.slice(0, 52).replace(/-[^-]*$/, '') : baseSlug;
+      let candidate = `${trimmedBase || baseSlug}-${suffix}`;
       let counter = 2;
       while (usedSlugs.has(candidate)) {
-        candidate = `${baseSlug.slice(0, 64)}-${suffix}-${counter++}`;
+        candidate = `${trimmedBase || baseSlug}-${suffix}-${counter++}`;
       }
       usedSlugs.add(candidate);
       changes.push({

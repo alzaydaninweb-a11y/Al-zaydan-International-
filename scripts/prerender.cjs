@@ -309,10 +309,11 @@ function deduplicateProductSlugs(rawProducts) {
     for (let i = 1; i < sorted.length; i++) {
       const item = sorted[i];
       const suffix = deriveVariantSuffix(item);
-      let candidate = `${baseSlug.slice(0, 68)}-${suffix}`;
+      const trimmedBase = baseSlug.length > 52 ? baseSlug.slice(0, 52).replace(/-[^-]*$/, '') : baseSlug;
+      let candidate = `${trimmedBase || baseSlug}-${suffix}`;
       let counter = 2;
       while (usedSlugs.has(candidate)) {
-        candidate = `${baseSlug.slice(0, 64)}-${suffix}-${counter++}`;
+        candidate = `${trimmedBase || baseSlug}-${suffix}-${counter++}`;
       }
       item.slug = candidate;
       usedSlugs.add(candidate);
@@ -672,7 +673,7 @@ async function main() {
     }
     const productTitle = p.seoTitle || generatedTitle;
     const productDesc = buildProductMetaDescription(p);
-    const canonicalUrl = normalizeUrl(p.canonicalUrl || `/product/${pSlug}/`);
+    const canonicalUrl = normalizeUrl(`/product/${pSlug}/`);
     const resolvedPrice = resolveProductPrice(p);
     const primaryImage = p.image || (p.images && p.images[0]) || `${BASE_URL}/images/og-banner.jpg`;
 

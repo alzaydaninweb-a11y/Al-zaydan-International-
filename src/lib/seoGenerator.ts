@@ -124,7 +124,7 @@ export function generateProductSEO(product: Partial<Product>): GeneratedSEO {
   return {
     title,
     description,
-    canonical: product.canonicalUrl ? normalizeCanonicalUrl(product.canonicalUrl) : canonicalUrl,
+    canonical: canonicalUrl,
     ogTitle,
     ogDescription,
     ogImage,

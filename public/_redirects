@@ -6,6 +6,8 @@
 /api/trigger-rebuild          /.netlify/functions/trigger-rebuild          200!
 
 # Legacy / old category 301 redirects -> active 12 categories
+/category/mobile-electronics-data-accessories  /category/electronics-data-accessories/      301!
+/category/mobile-electronics-data-accessories/ /category/electronics-data-accessories/      301!
 /category/printing-supplies                 /category/printing-filtration-engraving/         301!
 /category/printing-supplies/                /category/printing-filtration-engraving/         301!
 /category/printing-label-supplies           /category/label-printers-consumables/            301!

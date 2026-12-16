@@ -68,6 +68,17 @@
 
 # -- Legacy / Extra Category 301 Redirects -> Active Categories ----------------
 [[redirects]]
+  from   = "/category/mobile-electronics-data-accessories"
+  to     = "/category/electronics-data-accessories/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/mobile-electronics-data-accessories/"
+  to     = "/category/electronics-data-accessories/"
+  status = 301
+  force  = true
+
+[[redirects]]
   from   = "/category/traffic-safety"
   to     = "/category/road-safety-traffic-solar/"
   status = 301
