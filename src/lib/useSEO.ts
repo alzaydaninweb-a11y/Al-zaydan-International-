@@ -144,8 +144,8 @@ export function useSEO({
     setName('twitter:image',       (twitterImage || resolvedImage).replace(/^https?:\/\/www\.alzaydaninternational\.com/i, BASE_URL));
 
     // ── JSON-LD Structured Data ─────────────────────────────────────────────
-    document.getElementById('static-jsonld')?.remove();
-    const SCHEMA_ID = 'page-jsonld';
+    const SCHEMA_ID = 'static-jsonld';
+    document.getElementById('page-jsonld')?.remove();
     let scriptEl = document.getElementById(SCHEMA_ID) as HTMLScriptElement | null;
     if (schema) {
       if (!scriptEl) {
@@ -160,7 +160,7 @@ export function useSEO({
     }
 
     return () => {
-      document.getElementById(SCHEMA_ID)?.remove();
+      // Keep static-jsonld intact until next page updates it
     };
   }, [
     title,

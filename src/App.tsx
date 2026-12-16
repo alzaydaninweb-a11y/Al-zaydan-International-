@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, Component, ReactNode, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, StaticRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 
 // ── Storefront pages — always eager (small, needed immediately) ───────────────
 import Layout           from './components/Layout';
@@ -122,6 +122,10 @@ function RedirectController() {
     // Check hardcoded legacy category 301s inside client-side SPA routing too
     if (currentPath.startsWith('/category/')) {
       const catSlug = currentPath.slice('/category/'.length);
+      if (catSlug === 'bulk-deals' || catSlug === 'bulk-offers') {
+        navigate('/search/', { replace: true });
+        return;
+      }
       const legacyTarget = (seoCatalogConfig.legacyCategoryRedirects as Record<string, string>)[catSlug];
       if (legacyTarget) {
         navigate(`/category/${legacyTarget}/`, { replace: true });
@@ -152,56 +156,69 @@ function RedirectController() {
 }
 
 // ── App ───────────────────────────────────────────────────────────────────────
-export default function App() {
+export default function App({ ssrLocation }: { ssrLocation?: string } = {}) {
+  const routerChildren = (
+    <>
+      <RedirectController />
+      <ScrollToTop />
+      <Routes>
+        {/* Admin Panel — lazy loaded, scoped Suspense, separate from storefront */}
+        <Route
+          path="/admin/*"
+          element={
+            <AppErrorBoundary>
+              <Suspense fallback={<AdminFallback />}>
+                <AdminApp />
+              </Suspense>
+            </AppErrorBoundary>
+          }
+        />
+
+        {/* DM Panel removed */}
+
+        {/* Main Storefront — ALL EAGER, zero Suspense, zero blank flash */}
+        <Route path="/" element={<Layout />}>
+          <Route index                element={<Home />} />
+          <Route path="about"         element={<AboutPage />} />
+          <Route path="solutions"     element={<SolutionsPage />} />
+          <Route path="contact"       element={<ContactPage />} />
+          <Route path="legal"         element={<LegalPage />} />
+          <Route path="search"        element={<SearchPage />} />
+          <Route path="category/:slug/page/:page" element={<SearchPage />} />
+          <Route path="category/:slug" element={<SearchPage />} />
+          <Route path="categories"    element={<CategoriesMobilePage />} />
+          <Route path="product/:slug" element={<ProductPage />} />
+          <Route path="cart"          element={<CartPage />} />
+          <Route path="checkout"      element={<CheckoutPage />} />
+          <Route path="order-success" element={<OrderSuccessPage />} />
+          <Route path="blog"          element={<BlogPage />} />
+          <Route path="blog/:slug"    element={<BlogPostPage />} />
+          <Route path="rfq"           element={<RFQPage />} />
+          {/* SEO keyword landing pages */}
+          <Route path="traffic-safety-equipment-uae"   element={<TrafficSafetyPage />} />
+          <Route path="road-safety-products-uae"       element={<RoadSafetyPage />} />
+          <Route path="reflective-sheeting-uae"        element={<ReflectiveSheetingPage />} />
+          <Route path="packaging-materials-supplier-uae" element={<PackagingMaterialsPage />} />
+          <Route path="*"             element={<Home />} />
+        </Route>
+      </Routes>
+    </>
+  );
+
   return (
     <AppErrorBoundary>
       <StoreProvider>
         <ScriptInjector />
         <CartProvider>
-          <BrowserRouter>
-            <RedirectController />
-            <ScrollToTop />
-            <Routes>
-              {/* Admin Panel — lazy loaded, scoped Suspense, separate from storefront */}
-              <Route
-                path="/admin/*"
-                element={
-                  <AppErrorBoundary>
-                    <Suspense fallback={<AdminFallback />}>
-                      <AdminApp />
-                    </Suspense>
-                  </AppErrorBoundary>
-                }
-              />
-
-              {/* DM Panel removed */}
-
-              {/* Main Storefront — ALL EAGER, zero Suspense, zero blank flash */}
-              <Route path="/" element={<Layout />}>
-                <Route index                element={<Home />} />
-                <Route path="about"         element={<AboutPage />} />
-                <Route path="solutions"     element={<SolutionsPage />} />
-                <Route path="contact"       element={<ContactPage />} />
-                <Route path="legal"         element={<LegalPage />} />
-                <Route path="search"        element={<SearchPage />} />
-                <Route path="category/:slug" element={<SearchPage />} />
-                <Route path="categories"    element={<CategoriesMobilePage />} />
-                <Route path="product/:slug" element={<ProductPage />} />
-                <Route path="cart"          element={<CartPage />} />
-                <Route path="checkout"      element={<CheckoutPage />} />
-                <Route path="order-success" element={<OrderSuccessPage />} />
-                <Route path="blog"          element={<BlogPage />} />
-                <Route path="blog/:slug"    element={<BlogPostPage />} />
-                <Route path="rfq"           element={<RFQPage />} />
-                {/* SEO keyword landing pages */}
-                <Route path="traffic-safety-equipment-uae"   element={<TrafficSafetyPage />} />
-                <Route path="road-safety-products-uae"       element={<RoadSafetyPage />} />
-                <Route path="reflective-sheeting-uae"        element={<ReflectiveSheetingPage />} />
-                <Route path="packaging-materials-supplier-uae" element={<PackagingMaterialsPage />} />
-                <Route path="*"             element={<Home />} />
-              </Route>
-            </Routes>
-          </BrowserRouter>
+          {ssrLocation ? (
+            <StaticRouter location={ssrLocation}>
+              {routerChildren}
+            </StaticRouter>
+          ) : (
+            <BrowserRouter>
+              {routerChildren}
+            </BrowserRouter>
+          )}
         </CartProvider>
       </StoreProvider>
     </AppErrorBoundary>

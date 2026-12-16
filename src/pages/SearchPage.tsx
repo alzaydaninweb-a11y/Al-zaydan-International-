@@ -124,14 +124,26 @@ export default function SearchPage() {
   const { products: ALL_PRODUCTS, categories: ALL_CATEGORIES, categoryDetails } = useStore();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { slug } = useParams();
+  const { slug, page: pageParam } = useParams();
+
+  const currentPage = useMemo(() => {
+    if (!slug) return 1;
+    const raw = pageParam || searchParams.get('page') || '1';
+    const parsed = parseInt(raw, 10);
+    return Number.isFinite(parsed) && parsed > 1 ? parsed : 1;
+  }, [slug, pageParam, searchParams]);
 
   const matchedCategory = useMemo(() => {
     if (!slug) return null;
     return Object.values(categoryDetails || {}).find(c => c.slug === slug) || null;
   }, [slug, categoryDetails]);
 
-  const matchedCategoryName = matchedCategory ? matchedCategory.name : '';
+  const fallbackCategoryName = useMemo(() => {
+    if (!slug || matchedCategory) return '';
+    return ALL_CATEGORIES.find(c => generateSlug(c) === slug) || '';
+  }, [slug, matchedCategory, ALL_CATEGORIES]);
+
+  const matchedCategoryName = matchedCategory ? matchedCategory.name : fallbackCategoryName;
   const categoryQuery  = matchedCategoryName || (searchParams.get('category') ?? '');
   const searchQuery    = searchParams.get('q')          ?? '';
 
@@ -246,33 +258,52 @@ export default function SearchPage() {
 
   const activeFilterCount = (selCategory ? 1 : 0) + selBrands.length;
 
+  const CATEGORY_PAGE_SIZE = 48;
+  const totalPages = useMemo(() => {
+    if (!slug) return 1;
+    return Math.max(1, Math.ceil(filteredProducts.length / CATEGORY_PAGE_SIZE));
+  }, [slug, filteredProducts.length]);
+
+  const paginatedProducts = useMemo(() => {
+    if (!slug) return filteredProducts;
+    const safePage = Math.min(currentPage, totalPages);
+    const start = (safePage - 1) * CATEGORY_PAGE_SIZE;
+    return filteredProducts.slice(start, start + CATEGORY_PAGE_SIZE);
+  }, [slug, filteredProducts, currentPage, totalPages]);
+
   const categorySlug = useMemo(() => {
-    if (!selCategory) return '';
+    if (!selCategory) return slug || '';
     const details = Object.values(categoryDetails || {}).find(c => c.name === selCategory);
     return details?.slug || generateSlug(selCategory);
-  }, [selCategory, categoryDetails]);
+  }, [selCategory, categoryDetails, slug]);
 
   const resolvedCanonical = useMemo(() => {
-    if (slug) return `https://alzaydaninternational.com/category/${categorySlug}/`;
+    if (slug) {
+      return currentPage > 1
+        ? `https://alzaydaninternational.com/category/${categorySlug}/page/${currentPage}/`
+        : `https://alzaydaninternational.com/category/${categorySlug}/`;
+    }
     return `https://alzaydaninternational.com/search/`;
-  }, [slug, categorySlug]);
+  }, [slug, categorySlug, currentPage]);
 
   const categorySchemaArray = useMemo(() => {
     const pageName = searchQuery ? `Search results for ${searchQuery}` : selCategory ? selCategory : 'All Products';
-    const url = slug ? `/category/${categorySlug}/` : '/search/';
+    const baseUrl = slug ? `/category/${categorySlug}/` : '/search/';
+    const pageUrl = slug && currentPage > 1 ? `/category/${categorySlug}/page/${currentPage}/` : baseUrl;
     const breadcrumbs = [
       { name: 'Home', url: '/' },
-      { name: pageName, url },
+      { name: pageName, url: baseUrl },
+      ...(slug && currentPage > 1 ? [{ name: `Page ${currentPage}`, url: pageUrl }] : []),
     ];
     const schemas: object[] = [
       generateOrganizationSchema(),
       generateBreadcrumbSchema(breadcrumbs),
     ];
-    if (filteredProducts && filteredProducts.length > 0) {
-      schemas.push(generateItemListSchema(pageName, filteredProducts, url));
+    if (paginatedProducts && paginatedProducts.length > 0) {
+      schemas.push(generateItemListSchema(pageName, paginatedProducts, pageUrl));
     }
     return schemas;
-  }, [filteredProducts, searchQuery, selCategory, slug, categorySlug]);
+  }, [paginatedProducts, searchQuery, selCategory, slug, categorySlug, currentPage]);
 
   const hasFilterOrSortParams = useMemo(() => {
     return (
@@ -295,6 +326,7 @@ export default function SearchPage() {
     if (selCategory) {
       return generateCategorySEO(selCategory, categorySlug || generateSlug(selCategory), {
         ...matchedCategory,
+        page: currentPage,
         noIndex: Boolean(matchedCategory?.noIndex) || hasFilterOrSortParams,
       });
     }
@@ -303,7 +335,7 @@ export default function SearchPage() {
       metaDescription: 'Browse Al Zaydan\'s full product catalogue — traffic safety equipment, reflective sheeting, road marking materials, packaging supplies and more.',
       noIndex: true,
     });
-  }, [searchQuery, selCategory, categorySlug, matchedCategory, hasFilterOrSortParams]);
+  }, [searchQuery, selCategory, categorySlug, matchedCategory, hasFilterOrSortParams, currentPage]);
 
   useSEO({
     title: seoData.title,
@@ -750,7 +782,47 @@ export default function SearchPage() {
               </button>
             </div>
           ) : (
-            <ProductListingGrid customProducts={filteredProducts} columns={6} />
+            <>
+              <ProductListingGrid customProducts={paginatedProducts} columns={6} />
+              {slug && totalPages > 1 && (
+                <nav aria-label="Category pagination" className="mt-8 flex flex-wrap items-center justify-center gap-2">
+                  {currentPage > 1 && (
+                    <Link
+                      to={currentPage === 2 ? `/category/${categorySlug}/` : `/category/${categorySlug}/page/${currentPage - 1}/`}
+                      className="px-3.5 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-lg text-slate-700 hover:border-blue-500 hover:text-blue-600 transition-colors"
+                    >
+                      Previous
+                    </Link>
+                  )}
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(pageNum => {
+                    const pageHref = pageNum === 1 ? `/category/${categorySlug}/` : `/category/${categorySlug}/page/${pageNum}/`;
+                    const isActivePage = pageNum === currentPage;
+                    return (
+                      <Link
+                        key={pageNum}
+                        to={pageHref}
+                        aria-current={isActivePage ? 'page' : undefined}
+                        className={`px-3.5 py-2 text-xs font-bold rounded-lg border transition-colors ${
+                          isActivePage
+                            ? 'bg-blue-600 text-white border-blue-600'
+                            : 'bg-white text-slate-700 border-slate-200 hover:border-blue-500 hover:text-blue-600'
+                        }`}
+                      >
+                        {pageNum}
+                      </Link>
+                    );
+                  })}
+                  {currentPage < totalPages && (
+                    <Link
+                      to={`/category/${categorySlug}/page/${currentPage + 1}/`}
+                      className="px-3.5 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-lg text-slate-700 hover:border-blue-500 hover:text-blue-600 transition-colors"
+                    >
+                      Next
+                    </Link>
+                  )}
+                </nav>
+              )}
+            </>
           )}
         </div>
       </div>

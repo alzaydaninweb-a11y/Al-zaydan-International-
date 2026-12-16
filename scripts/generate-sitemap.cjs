@@ -145,13 +145,13 @@ async function main() {
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pagesXml}
 </urlset>`);
 
-  // ── 3. Categories Sitemap (12 canonical categories) ───────────────────────
+  // ── 3. Categories Sitemap (12 canonical categories + paginated pages) ─────
   const catsXml = categoryEntries
     .map(c => urlEntry({
-      loc: `${BASE_URL}/category/${encodeURIComponent(c.slug)}/`,
+      loc: c.path ? `${BASE_URL}${c.path}` : `${BASE_URL}/category/${encodeURIComponent(c.slug)}/`,
       lastmod: c.lastmod || TODAY,
       changefreq: 'weekly',
-      priority: '0.8',
+      priority: c.page && c.page > 1 ? '0.6' : '0.8',
     }))
     .join('');
   writeSitemap('sitemap-categories.xml', `<?xml version="1.0" encoding="UTF-8"?>

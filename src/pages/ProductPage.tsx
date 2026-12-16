@@ -9,14 +9,14 @@ import PriceDisplay from '../components/ui/PriceDisplay';
 import { generateSlug } from '../lib/blogService';
 import { useSEO } from '../lib/useSEO';
 import { generateOrganizationSchema, generateBreadcrumbSchema, generateProductSchema, generateFaqSchema } from '../lib/schemaGenerator';
-import { generateProductSEO } from '../lib/seoGenerator';
+import { generateProductSEO, buildProductImageAlt } from '../lib/seoGenerator';
 import InternalLinkingEngine from '../components/seo/InternalLinkingEngine';
 import { sendEmail } from '../lib/emailService';
 
 export default function ProductPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
-  const { products, categoryDetails, categories, productsLoaded, settings } = useStore();
+  const { products, categoryDetails, categories, productsLoaded, settings, imagesSeo } = useStore();
   const { addToCart } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [isAdded, setIsAdded] = useState(false);
@@ -310,7 +310,11 @@ Customer Information:
                     onClick={() => setActiveImgIdx(i)}
                     className={`w-16 h-16 md:w-20 md:h-20 shrink-0 snap-start border-2 rounded-lg overflow-hidden transition-all bg-white ${i === activeImgIdx ? 'border-blue-600 shadow-md scale-95' : 'border-slate-200 hover:border-slate-300'}`}
                   >
-                    <img src={img} className="w-full h-full object-contain p-1 mix-blend-multiply" alt={`Thumbnail ${i + 1}`} />
+                    <img
+                      src={img}
+                      className="w-full h-full object-contain p-1 mix-blend-multiply"
+                      alt={buildProductImageAlt(product, i, imagesSeo?.[img]?.altText)}
+                    />
                   </button>
                 ))}
               </div>
@@ -344,7 +348,7 @@ Customer Information:
                   <img
                     key={idx}
                     src={img}
-                    alt={product.name}
+                    alt={buildProductImageAlt(product, idx, imagesSeo?.[img]?.altText)}
                     className={`absolute inset-0 w-full h-full object-contain p-4 md:p-6 mix-blend-multiply transition-opacity duration-700 ease-in-out ${idx === activeImgIdx ? 'opacity-100' : 'opacity-0'}`}
                   />
                 ))}

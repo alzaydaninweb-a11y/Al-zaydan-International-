@@ -60,6 +60,12 @@
   status = 200
   force  = true
 
+[[redirects]]
+  from   = "/api/trigger-rebuild"
+  to     = "/.netlify/functions/trigger-rebuild"
+  status = 200
+  force  = true
+
 # -- Legacy / Extra Category 301 Redirects -> Active Categories ----------------
 [[redirects]]
   from   = "/category/traffic-safety"
@@ -215,6 +221,127 @@
   status = 301
   force  = true
 
+[[redirects]]
+  from   = "/category/packaging-materials"
+  to     = "/category/packaging-tapes-adhesives/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/packaging-materials/"
+  to     = "/category/packaging-tapes-adhesives/"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "/category/barriers"
+  to     = "/category/road-safety-traffic-solar/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/barriers/"
+  to     = "/category/road-safety-traffic-solar/"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "/category/barriers-bollards"
+  to     = "/category/road-safety-traffic-solar/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/barriers-bollards/"
+  to     = "/category/road-safety-traffic-solar/"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "/category/fire-safety"
+  to     = "/category/road-safety-traffic-solar/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/fire-safety/"
+  to     = "/category/road-safety-traffic-solar/"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "/category/reflectors"
+  to     = "/category/road-safety-traffic-solar/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/reflectors/"
+  to     = "/category/road-safety-traffic-solar/"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "/category/lighting-beacons"
+  to     = "/category/signage-led-electrical/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/lighting-beacons/"
+  to     = "/category/signage-led-electrical/"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "/category/printing-label-supplies"
+  to     = "/category/label-printers-consumables/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/printing-label-supplies/"
+  to     = "/category/label-printers-consumables/"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "/category/food-beverage"
+  to     = "/category/chocolates-food-beverages/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/food-beverage/"
+  to     = "/category/chocolates-food-beverages/"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "/category/food-and-beverages"
+  to     = "/category/chocolates-food-beverages/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/food-and-beverages/"
+  to     = "/category/chocolates-food-beverages/"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "/category/bulk-deals"
+  to     = "/search/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/bulk-deals/"
+  to     = "/search/"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "/category/bulk-offers"
+  to     = "/search/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/bulk-offers/"
+  to     = "/search/"
+  status = 301
+  force  = true
+
 # -- Static Sitemaps in dist/ are served first; Netlify function is non-forced fallback --
 [[redirects]]
   from   = "/sitemap.xml"
@@ -245,6 +372,11 @@
 [[redirects]]
   from   = "/product/:id/"
   to     = "/product/:id/index.html"
+  status = 200
+
+[[redirects]]
+  from   = "/category/:slug/page/:page/"
+  to     = "/category/:slug/page/:page/index.html"
   status = 200
 
 [[redirects]]

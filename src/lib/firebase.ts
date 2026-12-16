@@ -23,23 +23,19 @@ export const db = getFirestore(app);
 export const storage = getStorage(app);
 export const auth = getAuth(app);
 
-// ── Enable offline persistence ─────────────────────────────────────────────
-// With this, writes go to local IndexedDB instantly (< 100ms),
-// then sync to Firebase server in background.
-// This is what makes save feel instant instead of waiting 5-15 seconds.
-enableMultiTabIndexedDbPersistence(db).catch((err) => {
-  if (err.code === 'failed-precondition') {
-    // Multiple tabs open — use single-tab persistence instead
-    console.warn('[Firebase] Multi-tab persistence unavailable, falling back.');
-  } else if (err.code === 'unimplemented') {
-    // Browser doesn't support IndexedDB (very rare)
-    console.warn('[Firebase] Offline persistence not supported in this browser.');
-  }
-});
+// ── Enable offline persistence & Analytics only in browser ─────────────────
+if (typeof window !== 'undefined') {
+  enableMultiTabIndexedDbPersistence(db).catch((err) => {
+    if (err.code === 'failed-precondition') {
+      console.warn('[Firebase] Multi-tab persistence unavailable, falling back.');
+    } else if (err.code === 'unimplemented') {
+      console.warn('[Firebase] Offline persistence not supported in this browser.');
+    }
+  });
 
-// Analytics — only initialise in environments that support it
-isSupported().then(yes => {
-  if (yes) getAnalytics(app);
-});
+  isSupported().then(yes => {
+    if (yes) getAnalytics(app);
+  });
+}
 
 export default app;

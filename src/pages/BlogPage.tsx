@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, Clock, Search, Filter, Loader2 } from 'lucide-react';
-import { getPublishedBlogs, BlogPost } from '../lib/blogService';
+import { getPublishedBlogs, getCachedPublishedBlogs, BlogPost } from '../lib/blogService';
 import { useSEO } from '../lib/useSEO';
 import { generateBreadcrumbSchema } from '../lib/schemaGenerator';
 
@@ -16,8 +16,9 @@ const CATEGORY_COLORS: Record<string, string> = {
 };
 
 export default function BlogPage() {
-  const [blogs, setBlogs]         = useState<BlogPost[]>([]);
-  const [loading, setLoading]     = useState(true);
+  const initialBlogs = getCachedPublishedBlogs();
+  const [blogs, setBlogs]         = useState<BlogPost[]>(initialBlogs);
+  const [loading, setLoading]     = useState(initialBlogs.length === 0);
   const [search, setSearch]       = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
 

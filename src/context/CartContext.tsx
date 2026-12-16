@@ -20,21 +20,30 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const [cartItems, setCartItems] = useState<CartItem[]>(() => {
-    try {
-      const stored = localStorage.getItem('alzaydan_cart');
-      return stored ? JSON.parse(stored) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [cartHydrated, setCartHydrated] = useState(false);
 
   const [toastItem, setToastItem] = useState<{product: Product, quantity: number} | null>(null);
   const toastTimer = React.useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    localStorage.setItem('alzaydan_cart', JSON.stringify(cartItems));
-  }, [cartItems]);
+    try {
+      const stored = localStorage.getItem('alzaydan_cart');
+      if (stored) setCartItems(JSON.parse(stored));
+    } catch {
+      // ignore storage errors
+    }
+    setCartHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!cartHydrated) return;
+    try {
+      localStorage.setItem('alzaydan_cart', JSON.stringify(cartItems));
+    } catch {
+      // ignore storage errors
+    }
+  }, [cartItems, cartHydrated]);
 
   const addToCart = (product: Product, quantity: number) => {
     setCartItems(items => {

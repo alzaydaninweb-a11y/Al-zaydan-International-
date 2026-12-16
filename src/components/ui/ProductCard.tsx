@@ -8,6 +8,7 @@ import {
 import { useCart } from '../../context/CartContext';
 import { useStore } from '../../context/StoreContext';
 import { generateSlug } from '../../lib/blogService';
+import { buildProductImageAlt } from '../../lib/seoGenerator';
 import WhatsAppIcon from '../icons/WhatsAppIcon';
 
 /* ─── Type (unchanged — no schema change) ──────────────────────────────────── */
@@ -80,7 +81,7 @@ const TRUST_COLORS: Record<string, string> = {
 /* ─── Component ─────────────────────────────────────────────────────────────── */
 export default function ProductCard({ product, compact = false }: Props) {
   const { addToCart } = useCart();
-  const { settings } = useStore();
+  const { settings, imagesSeo } = useStore();
   const navigate = useNavigate();
 
   const [added,   setAdded]   = useState(false);
@@ -218,7 +219,7 @@ export default function ProductCard({ product, compact = false }: Props) {
 
   return (
     <Link
-      to={`/product/${(product as any).slug || generateSlug(product.name) || product.id}`}
+      to={productUrl}
       className="group flex flex-col h-full bg-white border border-slate-200 hover:border-blue-400 hover:shadow-lg rounded-xl overflow-hidden transition-all duration-200"
     >
       {/* ── Image ── */}
@@ -253,7 +254,7 @@ export default function ProductCard({ product, compact = false }: Props) {
         ) : (
           <img
             src={product.image}
-            alt={product.name}
+            alt={buildProductImageAlt(product as any, 0, imagesSeo?.[product.image]?.altText)}
             onError={() => setImgError(true)}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-400"
           />

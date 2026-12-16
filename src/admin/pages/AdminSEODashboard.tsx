@@ -5,11 +5,15 @@ import {
   ShieldAlert, CheckCircle2, AlertTriangle, HelpCircle,
   TrendingUp, BarChart3, Globe, Package, Tag, FileText, Layers, RefreshCw, Wand2, Loader2, Play, Square
 } from 'lucide-react';
-import { generateProductSEO } from '../../lib/seoGenerator';
+import { generateProductSEO, buildProductMetaDescription, buildProductImageAlt } from '../../lib/seoGenerator';
+import { computeDuplicateSlugPlan } from '../../lib/slugDedupe';
 import { auth } from '../../lib/firebase';
 
 export default function AdminSEODashboard() {
-  const { products, categories, categoryDetails, redirects, pagesSeo, imagesSeo, updateProduct } = useStore();
+  const { products, categories, categoryDetails, redirects, pagesSeo, imagesSeo, updateProduct, updateProductsBulk, addRedirect, updateImageSeo } = useStore();
+  const [fixingSlugs, setFixingSlugs] = React.useState(false);
+  const [fillingDefaults, setFillingDefaults] = React.useState(false);
+  const [toolMessage, setToolMessage] = React.useState('');
 
   // 1. Calculations for Widgets
   const totalProducts = products.length;
@@ -262,6 +266,84 @@ export default function AdminSEODashboard() {
   const warningCount = alerts.filter(a => a.type === 'warning').length;
   const infoCount = alerts.filter(a => a.type === 'info').length;
 
+  const duplicateSlugPlan = useMemo(() => computeDuplicateSlugPlan(products), [products]);
+
+  const handleFixDuplicateSlugs = async () => {
+    if (duplicateSlugPlan.length === 0) return;
+    setFixingSlugs(true);
+    setToolMessage('');
+    try {
+      const payloads = duplicateSlugPlan.map(item => ({
+        id: item.id,
+        data: {
+          slug: item.newSlug,
+          canonicalUrl: `https://alzaydaninternational.com/product/${item.newSlug}/`,
+        },
+      }));
+      // Firestore writeBatch supports up to 500 writes per batch
+      for (let i = 0; i < payloads.length; i += 400) {
+        await updateProductsBulk(payloads.slice(i, i + 400));
+      }
+      for (const item of duplicateSlugPlan) {
+        const legacyPath = `/product/${item.id}/`;
+        if (!redirects.some(r => r.oldUrl === legacyPath)) {
+          await addRedirect({
+            oldUrl: legacyPath,
+            newUrl: `/product/${item.newSlug}/`,
+            type: '301',
+            active: true,
+          });
+        }
+      }
+      setToolMessage(
+        `Resolved ${duplicateSlugPlan.length} duplicate slug(s): ` +
+        duplicateSlugPlan.map(d => `${d.name}: /product/${d.oldSlug}/ -> /product/${d.newSlug}/`).join('; ')
+      );
+    } catch (err) {
+      setToolMessage('Failed fixing duplicate slugs: ' + (err instanceof Error ? err.message : 'Unknown error'));
+    } finally {
+      setFixingSlugs(false);
+    }
+  };
+
+  const handleFillEmptyMetaAndAlts = async () => {
+    setFillingDefaults(true);
+    setToolMessage('');
+    try {
+      const metaPayloads = products
+        .filter(p => !p.metaDescription || !p.metaDescription.trim())
+        .map(p => ({
+          id: p.id,
+          data: { metaDescription: buildProductMetaDescription(p) },
+        }));
+
+      for (let i = 0; i < metaPayloads.length; i += 400) {
+        await updateProductsBulk(metaPayloads.slice(i, i + 400));
+      }
+
+      let altCount = 0;
+      for (const p of products) {
+        const allImgs = [p.image, ...(Array.isArray(p.images) ? p.images : [])].filter(Boolean);
+        for (let idx = 0; idx < allImgs.length; idx++) {
+          const url = allImgs[idx];
+          if (!imagesSeo[url]?.altText?.trim()) {
+            await updateImageSeo(url, {
+              altText: buildProductImageAlt(p, idx),
+              title: p.name,
+            });
+            altCount++;
+          }
+        }
+      }
+
+      setToolMessage(`Filled ${metaPayloads.length} empty meta descriptions and ${altCount} empty image alt texts.`);
+    } catch (err) {
+      setToolMessage('Failed backfilling defaults: ' + (err instanceof Error ? err.message : 'Unknown error'));
+    } finally {
+      setFillingDefaults(false);
+    }
+  };
+
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
 
@@ -276,7 +358,23 @@ export default function AdminSEODashboard() {
             Monitor and audit search ranking optimizations, redirects, and meta tags in real-time.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {duplicateSlugPlan.length > 0 && (
+            <button
+              onClick={handleFixDuplicateSlugs}
+              disabled={fixingSlugs}
+              className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold transition-all shadow-sm disabled:opacity-60"
+            >
+              {fixingSlugs ? 'Fixing Slugs...' : `Fix Duplicate Slugs (${duplicateSlugPlan.length})`}
+            </button>
+          )}
+          <button
+            onClick={handleFillEmptyMetaAndAlts}
+            disabled={fillingDefaults}
+            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition-all shadow-sm disabled:opacity-60"
+          >
+            {fillingDefaults ? 'Filling Defaults...' : 'Fill Empty Alt & Meta'}
+          </button>
           <Link
             to="/admin/seo-bulk"
             className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition-all shadow-sm"
@@ -291,6 +389,12 @@ export default function AdminSEODashboard() {
           </Link>
         </div>
       </div>
+
+      {toolMessage && (
+        <div className="bg-blue-50 border border-blue-200 text-blue-900 text-xs font-medium rounded-xl px-4 py-3">
+          {toolMessage}
+        </div>
+      )}
 
       {/* Audit Stats Banner */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

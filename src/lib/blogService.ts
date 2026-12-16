@@ -84,6 +84,15 @@ export function clearBlogCache() {
   lastFetchTime = 0;
 }
 
+export function seedBlogsCache(blogs: BlogPost[]) {
+  cachedPublishedBlogs = Array.isArray(blogs) ? blogs : [];
+  lastFetchTime = Date.now();
+}
+
+export function getCachedPublishedBlogs(): BlogPost[] {
+  return cachedPublishedBlogs || [];
+}
+
 export async function getPublishedBlogs(limitParam?: number): Promise<BlogPost[]> {
   try {
     const now = Date.now();

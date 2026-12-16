@@ -2,7 +2,7 @@
   "baseUrl": "https://alzaydaninternational.com",
   "orgName": "Al Zaydan International FZE",
   "homepageTitle": "Industrial & Traffic Safety Supplies UAE | Al Zaydan",
-  "homepageDescription": "Leading UAE B2B supplier of industrial supplies, traffic safety equipment, reflective materials, and packaging solutions in Dubai, Ajman, and across the GCC.",
+  "homepageDescription": "Al Zaydan International FZE is a B2B supplier of industrial packaging, road safety, label printers, blades, LED signage & spare parts across UAE & GCC.",
   "categories": [
     "Packaging, Tapes & Adhesives",
     "Road Safety, Traffic & Solar",
@@ -18,42 +18,49 @@
     "Signage, LED & Electrical"
   ],
   "legacyCategoryRedirects": {
-    "traffic-safety": "road-safety-traffic-solar",
-    "safety-gear": "road-safety-traffic-solar",
-    "reflectors-signage": "signage-led-electrical",
-    "industrial-tools": "industrial-blades-machine-components",
-    "road-studs": "road-safety-traffic-solar",
     "printing-supplies": "printing-filtration-engraving",
-    "flexible-packaging-raw-materials": "packaging-tapes-adhesives",
     "industrial-adhesive-tapes": "packaging-tapes-adhesives",
     "industrial-sealants-adhesives": "packaging-tapes-adhesives",
-    "industrial-diamond-tools": "industrial-blades-machine-components",
-    "lights-lighting": "signage-led-electrical",
-    "home-improvement-solutions": "home-improvement-household-solutions",
+    "flexible-packaging-raw-materials": "packaging-tapes-adhesives",
     "security-packaging-solutions": "packaging-tapes-adhesives",
     "plastic-sheet-materials": "packaging-tapes-adhesives",
+    "packaging-materials": "packaging-tapes-adhesives",
+    "traffic-safety": "road-safety-traffic-solar",
+    "safety-gear": "road-safety-traffic-solar",
+    "road-studs": "road-safety-traffic-solar",
     "barriers": "road-safety-traffic-solar",
-    "lighting-beacons": "signage-led-electrical",
+    "barriers-bollards": "road-safety-traffic-solar",
     "fire-safety": "road-safety-traffic-solar",
-    "bulk-offers": "packaging-tapes-adhesives",
-    "reflectors": "signage-led-electrical"
+    "reflectors": "road-safety-traffic-solar",
+    "reflectors-signage": "signage-led-electrical",
+    "lights-lighting": "signage-led-electrical",
+    "lighting-beacons": "signage-led-electrical",
+    "industrial-tools": "industrial-blades-machine-components",
+    "industrial-diamond-tools": "industrial-blades-machine-components",
+    "home-improvement-solutions": "home-improvement-household-solutions",
+    "printing-label-supplies": "label-printers-consumables",
+    "food-beverage": "chocolates-food-beverages",
+    "food-and-beverages": "chocolates-food-beverages"
   },
   "oldToNewCategoryNames": {
-    "Traffic Safety": "Road Safety, Traffic & Solar",
-    "Safety Gear": "Road Safety, Traffic & Solar",
-    "Reflectors & Signage": "Signage, LED & Electrical",
-    "Industrial Tools": "Industrial Blades & Machine Components",
-    "Road Studs": "Road Safety, Traffic & Solar",
-    "Printing Supplies": "Printing, Filtration & Engraving",
-    "Flexible packaging raw materials": "Packaging, Tapes & Adhesives",
-    "Flexible Packaging Raw Materials": "Packaging, Tapes & Adhesives",
     "Industrial Adhesive Tapes": "Packaging, Tapes & Adhesives",
     "Industrial Sealants & Adhesives": "Packaging, Tapes & Adhesives",
-    "Industrial Diamond Tools": "Industrial Blades & Machine Components",
-    "Lights & Lighting": "Signage, LED & Electrical",
-    "Home Improvement Solutions": "Home Improvement & Household Solutions",
+    "Flexible packaging raw materials": "Packaging, Tapes & Adhesives",
     "Security Packaging Solutions": "Packaging, Tapes & Adhesives",
-    "Plastic Sheet Materials": "Packaging, Tapes & Adhesives"
+    "Plastic Sheet Materials": "Packaging, Tapes & Adhesives",
+    "Traffic Safety": "Road Safety, Traffic & Solar",
+    "Safety Gear": "Road Safety, Traffic & Solar",
+    "Road Studs": "Road Safety, Traffic & Solar",
+    "Barriers": "Road Safety, Traffic & Solar",
+    "Fire Safety": "Road Safety, Traffic & Solar",
+    "Reflectors": "Road Safety, Traffic & Solar",
+    "Lights & Lighting": "Signage, LED & Electrical",
+    "Lighting & Beacons": "Signage, LED & Electrical",
+    "Reflectors & Signage": "Signage, LED & Electrical",
+    "Printing Supplies": "Printing, Filtration & Engraving",
+    "Industrial Tools": "Industrial Blades & Machine Components",
+    "Industrial Diamond Tools": "Industrial Blades & Machine Components",
+    "Home Improvement Solutions": "Home Improvement & Household Solutions"
   },
   "homepageFaqs": [
     {
@@ -69,8 +76,8 @@
       "answer": "We accept bank transfers (TT), corporate cheques, and approved trade credit accounts (including Net-30 terms for verified B2B procurement partners in the UAE)."
     },
     {
-      "question": "How quickly can I receive a formal wholesale quotation?",
-      "answer": "Submit your product list or Bill of Materials (BOM) via our Request for Quote (RFQ) page, email, or WhatsApp, and our sales team will send formal pricing, stock availability, and delivery lead times within 24 hours."
+      "question": "How fast do I receive a custom wholesale quote?",
+      "answer": "Submit an inquiry via our RFQ portal or WhatsApp with your bill of materials or part specifications, and our procurement team responds with itemized pricing and lead times within 24 hours."
     }
   ]
 }

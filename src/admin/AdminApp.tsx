@@ -22,9 +22,14 @@ import AdminSEOBulk from './pages/AdminSEOBulk';
 import AdminRedirects from './pages/AdminRedirects';
 import AdminPageSEO from './pages/AdminPageSEO';
 import { useSEO } from '../lib/useSEO';
+import { ensureLiveListeners } from '../context/StoreContext';
 
 function AdminRoutes() {
   const { isAuthenticated, loading, isIpAuthorized, ipLoading } = useAdminAuth();
+
+  React.useEffect(() => {
+    ensureLiveListeners();
+  }, []);
 
   useSEO({
     title: 'Admin | Al Zaydan International',

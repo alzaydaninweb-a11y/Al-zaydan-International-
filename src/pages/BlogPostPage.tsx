@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Clock, Calendar, User, Tag, BookOpen, Loader2, ArrowRight, ShoppingBag, Youtube, Star } from 'lucide-react';
-import { getBlogBySlug, getPublishedBlogs, BlogPost, generateSlug } from '../lib/blogService';
+import { getBlogBySlug, getPublishedBlogs, getCachedPublishedBlogs, BlogPost, generateSlug } from '../lib/blogService';
 import { useStore, Product } from '../context/StoreContext';
 import { useCart } from '../context/CartContext';
 import { useSEO } from '../lib/useSEO';
@@ -28,9 +28,12 @@ export default function BlogPostPage() {
   const { products } = useStore();
   const { addToCart } = useCart();
   
-  const [blog, setBlog]           = useState<BlogPost | null>(null);
-  const [related, setRelated]     = useState<BlogPost[]>([]);
-  const [loading, setLoading]     = useState(true);
+  const cachedMatch = slug ? getCachedPublishedBlogs().find(b => b.slug === slug && b.published) || null : null;
+  const [blog, setBlog]           = useState<BlogPost | null>(cachedMatch);
+  const [related, setRelated]     = useState<BlogPost[]>(
+    cachedMatch ? getCachedPublishedBlogs().filter(b => b.slug !== slug && b.published).slice(0, 3) : []
+  );
+  const [loading, setLoading]     = useState(!cachedMatch);
   const [notFound, setNotFound]   = useState(false);
   const [addedQueue, setAddedQueue] = useState<string[]>([]);
 

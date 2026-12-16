@@ -92,15 +92,12 @@ export const generateBreadcrumbSchema = (items: { name: string; url: string }[])
 });
 
 /**
- * Generates Product schema with required Offer (price, AED, availability, url, seller).
- * Returns null if no valid numeric price exists ("No Product schema without offers").
+ * Generates Product schema.
+ * - Includes `offers` with price & priceCurrency "AED" ONLY when a real positive price exists.
+ * - Otherwise outputs Product schema without `offers`.
  */
 export const generateProductSchema = (product: SchemaProduct, url: string) => {
   const resolvedPrice = resolveProductSchemaPrice(product);
-  if (resolvedPrice <= 0) {
-    return null;
-  }
-
   const productUrl = normalizeCanonicalUrl(url);
   const images = (product.images && product.images.length > 0)
     ? product.images
@@ -120,7 +117,10 @@ export const generateProductSchema = (product: SchemaProduct, url: string) => {
       '@type': 'Brand',
       name: product.brand || 'Al Zaydan',
     },
-    offers: {
+  };
+
+  if (resolvedPrice > 0) {
+    schema.offers = {
       '@type': 'Offer',
       url: productUrl,
       price: resolvedPrice.toFixed(2),
@@ -130,8 +130,8 @@ export const generateProductSchema = (product: SchemaProduct, url: string) => {
         '@type': 'Organization',
         name: ORG_NAME,
       },
-    },
-  };
+    };
+  }
 
   if (product.category) {
     schema.category = product.category;

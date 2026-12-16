@@ -1,18 +1,15 @@
 #!/usr/bin/env node
 /**
- * prerender.cjs — Build-time Static Pre-render for Al Zaydan International
+ * prerender.cjs — Build-time Vite SSR Pre-render for Al Zaydan International
  * ─────────────────────────────────────────────────────────────────────────────
- * Runs AFTER `vite build` and BEFORE `generate-sitemap.cjs`.
- * Fetches live products, categories, blogs, settings, and redirects from Firestore
- * (with resilient fallback to initialState.json) and generates full HTML inside
- * `<div id="root">...</div>` for:
- *   - dist/index.html (Homepage)
- *   - dist/category/[slug]/index.html (12 Categories)
- *   - dist/product/[slug]/index.html (~896 Products)
- *   - dist/blog/[slug]/index.html (Published Blog Posts)
- *   - Static pages (/about/, /contact/, /rfq/, /blog/, /solutions/, /categories/, /legal/, SEO landing pages, /search/ noindex)
- *   - dist/_redirects
- *   - dist/.prerender-manifest.json (consumed by generate-sitemap.cjs)
+ * Runs AFTER `vite build && vite build --ssr src/entry-server.tsx --outDir dist/server`
+ * and BEFORE `generate-sitemap.cjs`.
+ *
+ * Fetches full live products, categories, blogs, settings, pagesSeo, imagesSeo,
+ * and redirects from Firestore (waiting for full pagination), deduplicates any
+ * duplicate product slugs cleanly, and renders REAL styled React SSR HTML via
+ * `dist/server/entry-server.js` directly into `<div id="root">...</div>` so
+ * `hydrateRoot` hydrates with zero FOUC and full SEO/JSON-LD in view-source.
  */
 
 'use strict';
@@ -20,9 +17,11 @@
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
+const { pathToFileURL } = require('url');
 
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
+const SERVER_ENTRY = path.join(DIST, 'server', 'entry-server.js');
 const INITIAL_DATA = path.join(ROOT, 'src', 'data', 'initialState.json');
 const SEO_CONFIG_PATH = path.join(ROOT, 'src', 'data', 'seoCatalogConfig.json');
 
@@ -36,6 +35,7 @@ const BASE_URL = seoConfig.baseUrl; // https://alzaydaninternational.com
 const ORG_NAME = seoConfig.orgName;
 const PROJECT_ID = process.env.VITE_FIREBASE_PROJECT_ID || 'al-zaydan-international';
 const API_KEY = process.env.VITE_FIREBASE_API_KEY || process.env.FIREBASE_API_KEY;
+const CATEGORY_PAGE_SIZE = 48;
 
 const initialData = JSON.parse(fs.readFileSync(INITIAL_DATA, 'utf-8'));
 const initialMtime = fs.statSync(INITIAL_DATA).mtime.toISOString().split('T')[0];
@@ -46,6 +46,8 @@ let categories = [...seoConfig.categories];
 let categoryDetailsMap = {};
 let categoryImagesMap = {};
 let settings = initialData.settings || {};
+let pagesSeo = {};
+let imagesSeo = {};
 let blogs = [];
 
 // ── Firestore REST Helpers ───────────────────────────────────────────────────
@@ -78,74 +80,99 @@ function mapFirestoreDoc(doc) {
   return res;
 }
 
-function httpsGetJson(url) {
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function httpsGetJsonOnce(url) {
   return new Promise((resolve) => {
     https.get(url, (res) => {
       let raw = '';
       res.on('data', (chunk) => { raw += chunk; });
       res.on('end', () => {
         if (res.statusCode !== 200) {
-          return resolve({ ok: false, status: res.statusCode, data: null });
+          return resolve({ ok: false, status: res.statusCode, data: null, raw: raw.slice(0, 200) });
         }
         try {
           return resolve({ ok: true, status: 200, data: JSON.parse(raw) });
-        } catch (err) {
+        } catch {
           return resolve({ ok: false, status: 500, data: null });
         }
       });
-    }).on('error', () => resolve({ ok: false, status: 0, data: null }));
+    }).on('error', (err) => resolve({ ok: false, status: 0, data: null, raw: err.message }));
   });
+}
+
+async function httpsGetJson(url, retries = 2) {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const res = await httpsGetJsonOnce(url);
+    if (res.ok) return res;
+    if (attempt < retries && (res.status === 429 || res.status >= 500 || res.status === 0)) {
+      await sleep(500 * (attempt + 1));
+      continue;
+    }
+    return res;
+  }
+  return { ok: false, status: 0, data: null };
 }
 
 async function fetchFirestoreCollection(collectionName, pageSize = 200) {
   let all = [];
   let pageToken = '';
+  let pageIdx = 0;
   do {
     const qs = [`pageSize=${pageSize}`];
     if (pageToken) qs.push(`pageToken=${encodeURIComponent(pageToken)}`);
     if (API_KEY) qs.push(`key=${encodeURIComponent(API_KEY)}`);
     const url = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/${collectionName}?${qs.join('&')}`;
-    const res = await httpsGetJson(url);
-    if (!res.ok || !res.data) return [];
+    const res = await httpsGetJson(url, 2);
+    pageIdx++;
+    if (!res.ok || !res.data) {
+      console.warn(`  ⚠️ Firestore [${collectionName}] page ${pageIdx} returned HTTP ${res.status}${res.raw ? `: ${res.raw.replace(/\s+/g, ' ')}` : ''}`);
+      return { ok: false, status: res.status, docs: [] };
+    }
     if (res.data.documents) {
       all = all.concat(res.data.documents.map(mapFirestoreDoc));
     }
     pageToken = res.data.nextPageToken || '';
   } while (pageToken);
-  return all;
+  return { ok: true, status: 200, docs: all };
 }
 
 async function fetchFirestoreDoc(docPath) {
   const qs = API_KEY ? `?key=${encodeURIComponent(API_KEY)}` : '';
   const url = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/${docPath}${qs}`;
-  const res = await httpsGetJson(url);
+  const res = await httpsGetJson(url, 2);
   if (!res.ok || !res.data) return null;
   return mapFirestoreDoc(res.data);
 }
 
-// ── String / URL / Price Helpers ─────────────────────────────────────────────
+// ── String, SEO, Schema & Deduplication Helpers ──────────────────────────────
 
-const templateHtml = fs.readFileSync(path.join(DIST, 'index.html'), 'utf-8');
-
-function esc(str) {
-  if (str == null) return '';
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function slug(title) {
-  return String(title || '')
-    .toLowerCase()
-    .trim()
+function slug(s) {
+  return String(s || '')
+    .toLowerCase().trim()
+    .replace(/[/\\_()[\],.]+/g, '-')
     .replace(/[^a-z0-9\s-]/g, '')
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '')
     .slice(0, 80);
+}
+
+function esc(s) {
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function safeJsonForHtml(obj) {
+  return JSON.stringify(obj)
+    .replace(/</g, '\\u003c')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
 }
 
 function normalizeUrl(input) {
@@ -163,6 +190,142 @@ function normalizeUrl(input) {
   const isFile = /\.[a-z0-9]{2,5}$/i.test(p);
   if (!isFile && !p.endsWith('/')) p = `${p}/`;
   return `${BASE_URL}${p}${query}${hash}`;
+}
+
+function trimAtWordBoundary(text, maxLength) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLength) return clean;
+  const slice = clean.slice(0, maxLength + 1);
+  const lastSpace = slice.lastIndexOf(' ');
+  if (lastSpace > Math.floor(maxLength * 0.4)) {
+    return slice.slice(0, lastSpace).replace(/[,:;.\-–—]+$/, '').trim();
+  }
+  return clean.slice(0, maxLength).trim();
+}
+
+function buildProductImageAlt(product, index = 0, customAlt = '') {
+  const cleanedCustom = String(customAlt || '').replace(/\s*\|\s*Al Zaydan.*$/i, '').trim();
+  if (cleanedCustom) return cleanedCustom;
+  const baseName = String(product?.name || 'Product').replace(/\s*\|\s*Al Zaydan.*$/i, '').trim();
+  if (index > 0) return `${baseName} – view ${index + 1}`;
+  let firstSpec = '';
+  if (Array.isArray(product?.specifications) && product.specifications.length > 0) {
+    const spec = product.specifications.find(s => s && s.value && String(s.value).trim());
+    if (spec) firstSpec = String(spec.value).replace(/\s+/g, ' ').trim();
+  } else if (Array.isArray(product?.specs) && product.specs.length > 0) {
+    firstSpec = String(product.specs[0] || '').trim();
+  }
+  if (firstSpec && !baseName.toLowerCase().includes(firstSpec.toLowerCase())) {
+    return `${baseName} (${firstSpec})`;
+  }
+  return baseName;
+}
+
+function buildProductMetaDescription(product) {
+  const existing = String(product.metaDescription || '').replace(/\s+/g, ' ').trim();
+  if (existing) {
+    return existing.length <= 155 ? existing : trimAtWordBoundary(existing, 155);
+  }
+  const name = String(product.name || 'Industrial Product').replace(/\s+/g, ' ').trim();
+  const candidates = [
+    `Buy ${name} in UAE from Al Zaydan International. Wholesale prices, bulk supply and fast delivery across the UAE. Request a quote today.`,
+    `Buy ${name} in UAE from Al Zaydan International. Wholesale prices, bulk supply and fast delivery across the UAE.`,
+    `Buy ${name} in UAE from Al Zaydan International. Wholesale prices and bulk supply across the UAE.`,
+    `Buy ${name} in UAE from Al Zaydan International.`,
+  ];
+  for (const c of candidates) {
+    if (c.length <= 155) return c;
+  }
+  const prefix = 'Buy ';
+  const suffix = ' from Al Zaydan International UAE.';
+  const maxNameLen = Math.max(12, 155 - prefix.length - suffix.length);
+  return `${prefix}${trimAtWordBoundary(name, maxNameLen)}${suffix}`;
+}
+
+function scoreProductCompleteness(p) {
+  let score = 0;
+  if (p.description && String(p.description).trim().length > 20) score += 20;
+  if (Array.isArray(p.specifications)) score += p.specifications.length * 5;
+  if (Array.isArray(p.features)) score += p.features.length * 2;
+  if (p.image) score += 10;
+  if (Array.isArray(p.images)) score += p.images.length * 3;
+  if (resolveProductPrice(p) > 0) score += 15;
+  if (p.seoTitle) score += 8;
+  if (p.metaDescription) score += 8;
+  if (p.contentGenerated) score += 10;
+  if (p.sku) score += 4;
+  return score;
+}
+
+function deriveVariantSuffix(p) {
+  const specs = Array.isArray(p.specifications) ? p.specifications : [];
+  const preferred = specs.find(s => s && s.key && /size|dimension|width|length|thickness|capacity|model|variant|color|colour|grade/i.test(s.key) && s.value);
+  const picked = preferred || specs.find(s => s && s.value);
+  if (picked) {
+    const token = slug(String(picked.value)).slice(0, 28);
+    if (token) return token;
+  }
+  if (p.sku) {
+    const token = slug(String(p.sku)).slice(0, 20);
+    if (token) return token;
+  }
+  return slug(String(p.id || '')).slice(0, 8) || 'v2';
+}
+
+function deduplicateProductSlugs(rawProducts) {
+  const groups = new Map();
+  const usedSlugs = new Set();
+  const duplicateRedirects = [];
+
+  for (const p of rawProducts) {
+    if (!p.id || !p.name) continue;
+    const baseSlug = (p.slug && String(p.slug).trim()) ? slug(p.slug) : (slug(p.name) || p.id);
+    if (!groups.has(baseSlug)) groups.set(baseSlug, []);
+    groups.get(baseSlug).push(p);
+  }
+
+  // First pass: register all unique slugs
+  for (const [baseSlug, list] of groups.entries()) {
+    if (list.length === 1) {
+      list[0].slug = baseSlug;
+      usedSlugs.add(baseSlug);
+    }
+  }
+
+  // Second pass: resolve collisions keeping the most complete product on baseSlug
+  for (const [baseSlug, list] of groups.entries()) {
+    if (list.length <= 1) continue;
+    const sorted = [...list].sort((a, b) => {
+      const diff = scoreProductCompleteness(b) - scoreProductCompleteness(a);
+      return diff !== 0 ? diff : String(a.id).localeCompare(String(b.id));
+    });
+
+    const winner = sorted[0];
+    if (!usedSlugs.has(baseSlug)) {
+      winner.slug = baseSlug;
+      usedSlugs.add(baseSlug);
+    }
+
+    for (let i = 1; i < sorted.length; i++) {
+      const item = sorted[i];
+      const suffix = deriveVariantSuffix(item);
+      let candidate = `${baseSlug.slice(0, 68)}-${suffix}`;
+      let counter = 2;
+      while (usedSlugs.has(candidate)) {
+        candidate = `${baseSlug.slice(0, 64)}-${suffix}-${counter++}`;
+      }
+      item.slug = candidate;
+      usedSlugs.add(candidate);
+      duplicateRedirects.push({
+        id: item.id,
+        name: item.name,
+        oldSlug: baseSlug,
+        newSlug: candidate,
+      });
+    }
+  }
+
+  return duplicateRedirects;
 }
 
 function writeFile(filePath, content) {
@@ -188,14 +351,6 @@ function resolveProductPrice(p) {
     if (prices.length > 0) return Math.min(...prices);
   }
   return 0;
-}
-
-function formatPriceText(p) {
-  if (p.priceType === 'range' && Number(p.priceMin) > 0 && Number(p.priceMax) > 0) {
-    return `AED ${Number(p.priceMin).toFixed(2)} - ${Number(p.priceMax).toFixed(2)}`;
-  }
-  const val = resolveProductPrice(p);
-  return val > 0 ? `AED ${val.toFixed(2)}` : 'Request Wholesale Quote';
 }
 
 function getCategorySlug(catName) {
@@ -258,11 +413,14 @@ function getBreadcrumbSchema(items) {
   };
 }
 
+let templateHtml = '';
+let renderApp = null;
+
 /**
- * Patches the built index.html template with page-specific meta tags, JSON-LD,
- * and pre-rendered HTML directly inside `<div id="root">...</div>`.
+ * Patches the built dist/index.html template (keeping Vite's <link rel="stylesheet"> in <head>),
+ * injects window.__INITIAL_STATE__ for seamless hydrateRoot, and renders full SSR HTML into #root.
  */
-function buildPage({ title, description, canonical, ogTitle, ogDesc, ogImage, ogType = 'website', robots = 'index, follow', bodyHtml, schemaJson }) {
+function buildPage({ routePath, title, description, canonical, ogTitle, ogDesc, ogImage, ogType = 'website', robots = 'index, follow', seedState, schemaJson, prevUrl = '', nextUrl = '' }) {
   let html = templateHtml;
   const resolvedCanonical = normalizeUrl(canonical);
   const resolvedImage = String(ogImage || `${BASE_URL}/images/og-banner.jpg`)
@@ -284,40 +442,27 @@ function buildPage({ title, description, canonical, ogTitle, ogDesc, ogImage, og
   html = html.replace(/<meta name="twitter:description"[^>]*\/>/, `<meta name="twitter:description" content="${esc(ogDesc || description)}" />`);
   html = html.replace(/<meta name="twitter:image"[^>]*\/>/, `<meta name="twitter:image" content="${esc(resolvedImage)}" />`);
 
-  // Replace homepage static JSON-LD cleanly with this page's JSON-LD
+  // Optional rel=prev / rel=next links for paginated categories
+  const paginationLinks = [
+    prevUrl ? `<link rel="prev" href="${esc(normalizeUrl(prevUrl))}" />` : '',
+    nextUrl ? `<link rel="next" href="${esc(normalizeUrl(nextUrl))}" />` : '',
+  ].filter(Boolean).join('\n  ');
+  if (paginationLinks) {
+    html = html.replace('</head>', `  ${paginationLinks}\n</head>`);
+  }
+
+  // Replace static JSON-LD cleanly with this page's JSON-LD
   const jsonLdTag = schemaJson
-    ? `<script id="static-jsonld" type="application/ld+json">${JSON.stringify(schemaJson)}</script>`
+    ? `<script id="static-jsonld" type="application/ld+json">${safeJsonForHtml(schemaJson)}</script>`
     : '';
   html = html.replace(/<script id="static-jsonld" type="application\/ld\+json">[\s\S]*?<\/script>/, jsonLdTag);
 
-  // Inject visible pre-rendered HTML directly inside #root (React createRoot replaces it cleanly on hydration/mount)
-  if (bodyHtml) {
-    html = html.replace(
-      '<div id="root"></div>',
-      `<div id="root"><main class="prerender-shell" style="max-width:1200px;margin:0 auto;padding:2rem 1.25rem;font-family:system-ui,sans-serif;color:#0f172a;line-height:1.6;">\n${bodyHtml}\n</main></div>`
-    );
-  }
+  // Render full styled React SSR markup & embed seed state right before #root
+  const ssrHtml = renderApp(routePath, seedState);
+  const stateScript = `<script id="__INITIAL_STATE__" type="application/json">${safeJsonForHtml(seedState)}</script>`;
+  html = html.replace('<div id="root"></div>', `${stateScript}\n  <div id="root">${ssrHtml}</div>`);
 
   return html;
-}
-
-function buildCategoryNavHtml() {
-  return `
-    <nav aria-label="Product categories">
-      <h2>Product Categories</h2>
-      <ul>
-${categories.map(c => `        <li><a href="/category/${encodeURIComponent(getCategorySlug(c))}/">${esc(c)}</a></li>`).join('\n')}
-      </ul>
-    </nav>
-    <nav aria-label="Site navigation">
-      <a href="/">Home</a> |
-      <a href="/categories/">All Categories</a> |
-      <a href="/about/">About Us</a> |
-      <a href="/solutions/">Solutions</a> |
-      <a href="/blog/">Blog</a> |
-      <a href="/rfq/">Request a Quote</a> |
-      <a href="/contact/">Contact</a>
-    </nav>`;
 }
 
 function getCategoryImage(catName) {
@@ -333,21 +478,50 @@ function extractLastmod(item, fallbackDate) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// MAIN PRE-RENDER RUNNER
+// MAIN SSR PRE-RENDER RUNNER
 // ═══════════════════════════════════════════════════════════════════════════════
 async function main() {
-  console.log('📡 Fetching latest data from Firestore...');
+  if (!fs.existsSync(path.join(DIST, 'index.html'))) {
+    throw new Error('dist/index.html missing — run `vite build` first.');
+  }
+  if (!fs.existsSync(SERVER_ENTRY)) {
+    throw new Error('dist/server/entry-server.js missing — run `vite build --ssr src/entry-server.tsx --outDir dist/server` first.');
+  }
 
-  const [fsProducts, fsCatsDoc, fsGeneralDoc, fsBlogs, fsRedirects] = await Promise.all([
+  templateHtml = fs.readFileSync(path.join(DIST, 'index.html'), 'utf-8');
+  if (!/<link[^>]+rel="stylesheet"/i.test(templateHtml)) {
+    console.warn('  ⚠️ No built <link rel="stylesheet"> detected in dist/index.html <head>.');
+  }
+
+  const ssrMod = await import(pathToFileURL(SERVER_ENTRY).href);
+  renderApp = ssrMod.render;
+  if (typeof renderApp !== 'function') {
+    throw new Error('SSR entry did not export render(url, seedData).');
+  }
+
+  console.log('📡 Fetching full latest catalog & SEO data from Firestore...');
+
+  const [fsProductsRes, fsCatsDoc, fsGeneralDoc, fsBlogsRes, fsRedirectsRes, fsPagesSeoDoc, fsImagesSeoRes] = await Promise.all([
     fetchFirestoreCollection('products', 300),
     fetchFirestoreDoc('settings/categories'),
     fetchFirestoreDoc('settings/general'),
     fetchFirestoreCollection('blogs', 100),
     fetchFirestoreCollection('redirects', 200),
+    fetchFirestoreDoc('settings/pagesSeo'),
+    fetchFirestoreCollection('images_seo', 300),
   ]);
 
   if (fsGeneralDoc) {
     settings = { ...settings, ...fsGeneralDoc };
+  }
+  if (fsPagesSeoDoc) {
+    const { id: _id, _updateTime: _ut, ...rest } = fsPagesSeoDoc;
+    pagesSeo = rest;
+  }
+  if (fsImagesSeoRes.ok && fsImagesSeoRes.docs.length > 0) {
+    for (const imgDoc of fsImagesSeoRes.docs) {
+      if (imgDoc.imageUrl) imagesSeo[imgDoc.imageUrl] = imgDoc;
+    }
   }
 
   if (fsCatsDoc && Array.isArray(fsCatsDoc.list) && fsCatsDoc.list.length > 0) {
@@ -359,66 +533,86 @@ async function main() {
     console.log(`  ⚠️ Using ${categories.length} configured categories from seoCatalogConfig.json`);
   }
 
-  if (fsProducts && fsProducts.length > 0) {
-    products = fsProducts;
+  // Ensure every active category has details populated
+  for (const name of categories) {
+    const cur = categoryDetailsMap[name] || {};
+    categoryDetailsMap[name] = {
+      ...cur,
+      name,
+      slug: cur.slug || slug(name),
+    };
+  }
+
+  if (fsProductsRes.ok && fsProductsRes.docs.length > 0) {
+    products = fsProductsRes.docs;
     usingFallbackProducts = false;
-    console.log(`  ✅ Loaded ${products.length} products from Firestore`);
+    console.log(`  ✅ Loaded ALL ${products.length} products from Firestore`);
   } else {
-    console.log(`  ⚠️ Firestore unavailable — remapping ${products.length} fallback products to 12 canonical categories`);
+    console.warn(`  ⚠️ Firestore unavailable (HTTP ${fsProductsRes.status}) — falling back to ${products.length} snapshot products`);
     products = products.map(p => ({
       ...p,
       category: seoConfig.oldToNewCategoryNames[p.category] || p.category,
     }));
   }
 
-  // Only keep categories that match Admin list (and drop empty legacy ones if any extra slipped in)
-  categories = categories.filter(c => !categoryDetailsMap[c]?.noIndex);
-  const categoryNavHtml = buildCategoryNavHtml();
+  // Ensure every product slug is unique (keeps most complete on original slug, prepares 301s for duplicates)
+  const duplicateRedirects = deduplicateProductSlugs(products);
+  if (duplicateRedirects.length > 0) {
+    console.log(`  ♻️ Deduplicated ${duplicateRedirects.length} duplicate product slug(s) for clean canonical URLs.`);
+  }
 
-  if (fsBlogs && fsBlogs.length > 0) {
-    blogs = fsBlogs.filter(b => b.published && b.slug);
+  categories = categories.filter(c => !categoryDetailsMap[c]?.noIndex);
+
+  if (fsBlogsRes.ok && fsBlogsRes.docs.length > 0) {
+    blogs = fsBlogsRes.docs.filter(b => b.published && b.slug);
     console.log(`  ✅ Loaded ${blogs.length} published blog posts from Firestore`);
   }
 
+  const fsRedirects = fsRedirectsRes.ok ? fsRedirectsRes.docs : [];
+  const buildGeneratedAt = new Date().toISOString();
+  const sharedBaseState = {
+    categories,
+    categoryImages: categoryImagesMap,
+    categoryDetails: categoryDetailsMap,
+    settings,
+    redirects: fsRedirects,
+    pagesSeo,
+    imagesSeo,
+    blogs,
+    buildGeneratedAt,
+  };
+
+  // Write full static catalog snapshot for fast browser hydration (0 extra Firestore reads!)
+  writeFile(path.join(DIST, 'catalog-snapshot.json'), JSON.stringify({
+    ...sharedBaseState,
+    products,
+  }));
+  console.log(`  ✅ Written dist/catalog-snapshot.json (${products.length} products)`);
+
   const manifest = {
-    generatedAt: new Date().toISOString().split('T')[0],
+    generatedAt: buildGeneratedAt.split('T')[0],
     products: [],
     categories: [],
     blogs: [],
   };
 
-  // ── 1. Pre-render Homepage (dist/index.html) ───────────────────────────────
-  console.log('\n🏗  Pre-rendering Homepage (dist/index.html)…');
-  const featuredProds = products.filter(p => !p.noIndex).slice(0, 12);
-  const homeBodyHtml = `
-    <h1>Industrial Supplies, Traffic Safety Equipment &amp; Reflective Materials Supplier in UAE</h1>
-    <p>
-      Welcome to Al Zaydan International FZE, your Ajman Free Zone B2B sourcing and wholesale distribution partner
-      serving contractors, manufacturers, and government procurement across the UAE and GCC.
-    </p>
-    <h2>Browse All ${categories.length} Product Categories</h2>
-    <ul>
-${categories.map(c => {
-  const cSlug = getCategorySlug(c);
-  const count = products.filter(p => p.category === c).length;
-  return `      <li><a href="/category/${encodeURIComponent(cSlug)}/">${esc(c)}</a> (${count} products)</li>`;
-}).join('\n')}
-    </ul>
-    <h2>Featured Industrial Products</h2>
-    <ul>
-${featuredProds.map(p => {
-  const pSlug = p.slug || slug(p.name) || p.id;
-  const priceTxt = formatPriceText(p);
-  const imgTag = p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" width="240" height="240" /> ` : '';
-  return `      <li>${imgTag}<a href="/product/${encodeURIComponent(pSlug)}/">${esc(p.name)}</a> — ${esc(priceTxt)}</li>`;
-}).join('\n')}
-    </ul>
-    <h2>Frequently Asked Questions</h2>
-    <dl>
-${seoConfig.homepageFaqs.map(f => `      <dt><strong>${esc(f.question)}</strong></dt>\n      <dd>${esc(f.answer)}</dd>`).join('\n')}
-    </dl>
-    ${categoryNavHtml}`;
+  // Build representative homepage product slice (~100 items covering Hero, Featured, Deals, and 4 per category)
+  const homeProdMap = new Map();
+  for (const p of products) {
+    if (p.featured || p.topSelling || (p.discount && p.discount > 0)) homeProdMap.set(p.id, p);
+  }
+  for (const c of categories) {
+    for (const p of products.filter(x => x.category === c).slice(0, 4)) {
+      homeProdMap.set(p.id, p);
+    }
+  }
+  for (const p of products.slice(0, 24)) {
+    homeProdMap.set(p.id, p);
+  }
+  const homeProductsSlice = Array.from(homeProdMap.values());
 
+  // ── 1. SSR Homepage (dist/index.html) ──────────────────────────────────────
+  console.log('\n🏗  SSR Pre-rendering Homepage (dist/index.html)…');
   const homeSchema = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -449,19 +643,20 @@ ${seoConfig.homepageFaqs.map(f => `      <dt><strong>${esc(f.question)}</strong>
   };
 
   writeFile(path.join(DIST, 'index.html'), buildPage({
+    routePath: '/',
     title: seoConfig.homepageTitle,
     description: seoConfig.homepageDescription,
     canonical: `${BASE_URL}/`,
     ogTitle: seoConfig.homepageTitle,
     ogDesc: seoConfig.homepageDescription,
     ogImage: `${BASE_URL}/images/og-banner.jpg`,
-    bodyHtml: homeBodyHtml,
+    seedState: { ...sharedBaseState, products: homeProductsSlice },
     schemaJson: homeSchema,
   }));
-  console.log('  ✅  index.html');
+  console.log('  ✅  index.html (full SSR React UI)');
 
-  // ── 2. Pre-render Product Pages ────────────────────────────────────────────
-  console.log(`\n🏗  Pre-rendering ${products.length} product pages…`);
+  // ── 2. SSR Product Pages ───────────────────────────────────────────────────
+  console.log(`\n🏗  SSR Pre-rendering ${products.length} product pages…`);
   let productCount = 0;
 
   for (const p of products) {
@@ -476,32 +671,15 @@ ${seoConfig.homepageFaqs.map(f => `      <dt><strong>${esc(f.question)}</strong>
       generatedTitle = `${p.name} | Al Zaydan International`;
     }
     const productTitle = p.seoTitle || generatedTitle;
-
-    const generatedDesc = `Buy ${p.name} from Al Zaydan International. UAE wholesale supplier for ${pCat}. Request a bulk quote today.`;
-    const truncate = (str, max) => str.length <= max ? str : str.substring(0, max).replace(/\s+\S*$/, '') + '...';
-    const productDesc = p.metaDescription || (p.description ? truncate(String(p.description), 155) : generatedDesc);
+    const productDesc = buildProductMetaDescription(p);
     const canonicalUrl = normalizeUrl(p.canonicalUrl || `/product/${pSlug}/`);
-    const priceText = formatPriceText(p);
     const resolvedPrice = resolveProductPrice(p);
     const primaryImage = p.image || (p.images && p.images[0]) || `${BASE_URL}/images/og-banner.jpg`;
 
-    const specsHtml = (Array.isArray(p.specifications) && p.specifications.length > 0)
-      ? `<h2>Specifications</h2>
-      <table>
-        <thead><tr><th>Specification</th><th>Value</th></tr></thead>
-        <tbody>
-          ${p.specifications.map(s => `<tr><td>${esc(s.key)}</td><td>${esc(s.value)}</td></tr>`).join('\n          ')}
-        </tbody>
-      </table>`
-      : '';
-
-    const related = products.filter(r => r.id !== p.id && r.category === p.category).slice(0, 6);
-    const relatedHtml = related.length > 0
-      ? `<h2>Related Products in ${esc(pCat)}</h2>
-      <ul>
-        ${related.map(r => `<li><a href="/product/${encodeURIComponent(r.slug || slug(r.name) || r.id)}/">${esc(r.name)}</a> — ${esc(formatPriceText(r))}</li>`).join('\n        ')}
-      </ul>`
-      : '';
+    const sameCatRelated = products.filter(r => r.id !== p.id && r.category === p.category).slice(0, 15);
+    const relatedProducts = sameCatRelated.length >= 15
+      ? sameCatRelated
+      : [...sameCatRelated, ...products.filter(r => r.id !== p.id && r.category !== p.category).slice(0, 15 - sameCatRelated.length)];
 
     const schemas = [
       getOrganizationSchema(),
@@ -512,36 +690,36 @@ ${seoConfig.homepageFaqs.map(f => `      <dt><strong>${esc(f.question)}</strong>
       ]),
     ];
 
-    // Requirement 6: Only emit Product schema when valid Offer (price > 0) exists
+    // Requirement 5: Always output Product schema; include `offers` ONLY when real price > 0
+    const pSchema = {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: p.name,
+      description: p.description || productDesc,
+      url: canonicalUrl,
+      image: (p.images && p.images.length > 0) ? p.images : [primaryImage],
+      sku: p.sku || p.id,
+      brand: { '@type': 'Brand', name: pBrand },
+      category: pCat,
+    };
     if (resolvedPrice > 0) {
-      const pSchema = {
-        '@context': 'https://schema.org',
-        '@type': 'Product',
-        name: p.name,
-        description: p.description || `${p.name} — industrial supply available in UAE`,
+      pSchema.offers = {
+        '@type': 'Offer',
         url: canonicalUrl,
-        image: (p.images && p.images.length > 0) ? p.images : [primaryImage],
-        sku: p.sku || p.id,
-        brand: { '@type': 'Brand', name: pBrand },
-        category: pCat,
-        offers: {
-          '@type': 'Offer',
-          url: canonicalUrl,
-          price: resolvedPrice.toFixed(2),
-          priceCurrency: 'AED',
-          availability: p.inStock !== false ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-          seller: { '@type': 'Organization', name: ORG_NAME },
-        },
+        price: resolvedPrice.toFixed(2),
+        priceCurrency: 'AED',
+        availability: p.inStock !== false ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+        seller: { '@type': 'Organization', name: ORG_NAME },
       };
-      if (p.rating && p.reviews && Number(p.reviews) > 0) {
-        pSchema.aggregateRating = {
-          '@type': 'AggregateRating',
-          ratingValue: String(p.rating),
-          reviewCount: String(p.reviews),
-        };
-      }
-      schemas.push(pSchema);
     }
+    if (p.rating && p.reviews && Number(p.reviews) > 0) {
+      pSchema.aggregateRating = {
+        '@type': 'AggregateRating',
+        ratingValue: String(p.rating),
+        reviewCount: String(p.reviews),
+      };
+    }
+    schemas.push(pSchema);
 
     if (Array.isArray(p.faqs) && p.faqs.length > 0) {
       schemas.push({
@@ -555,23 +733,10 @@ ${seoConfig.homepageFaqs.map(f => `      <dt><strong>${esc(f.question)}</strong>
       });
     }
 
-    const bodyHtml = `
-      <nav aria-label="Breadcrumb">
-        <a href="/">Home</a> &gt; <a href="/category/${encodeURIComponent(cSlug)}/">${esc(pCat)}</a> &gt; <span>${esc(p.name)}</span>
-      </nav>
-      <h1>${esc(p.name)}</h1>
-      <img src="${esc(primaryImage)}" alt="${esc(p.name)}" width="400" height="400" />
-      <p><strong>Price:</strong> ${esc(priceText)}</p>
-      ${p.brand ? `<p><strong>Brand:</strong> ${esc(p.brand)}</p>` : ''}
-      <p><strong>Availability:</strong> ${p.inStock !== false ? 'In Stock' : 'Out of Stock'}</p>
-      ${p.description ? `<p>${esc(p.description)}</p>` : ''}
-      ${specsHtml}
-      <p><a href="/rfq/">Request a Quote for ${esc(p.name)}</a></p>
-      ${relatedHtml}
-      ${categoryNavHtml}`;
-
     const robotsDirective = `${p.noIndex ? 'noindex' : 'index'}, ${p.noFollow ? 'nofollow' : 'follow'}`;
+    const routePath = `/product/${pSlug}/`;
     const html = buildPage({
+      routePath,
       title: productTitle,
       description: productDesc,
       canonical: canonicalUrl,
@@ -579,7 +744,7 @@ ${seoConfig.homepageFaqs.map(f => `      <dt><strong>${esc(f.question)}</strong>
       ogDesc: p.ogDescription || productDesc,
       ogImage: primaryImage,
       robots: robotsDirective,
-      bodyHtml,
+      seedState: { ...sharedBaseState, products: [p, ...relatedProducts] },
       schemaJson: schemas,
     });
 
@@ -593,101 +758,97 @@ ${seoConfig.homepageFaqs.map(f => `      <dt><strong>${esc(f.question)}</strong>
       });
     }
   }
-  console.log(`  ✅  Written ${productCount} product HTML files → dist/product/`);
+  console.log(`  ✅  Written ${productCount} SSR product HTML files → dist/product/`);
 
-  // ── 3. Pre-render 12 Category Pages ────────────────────────────────────────
-  console.log(`\n🏗  Pre-rendering ${categories.length} category pages…`);
-  let categoryCount = 0;
+  // ── 3. SSR Category Pages (48 per page, crawlable /page/2/ URLs) ───────────
+  console.log(`\n🏗  SSR Pre-rendering ${categories.length} categories (${CATEGORY_PAGE_SIZE}/page)…`);
+  let categoryPageCount = 0;
 
   for (const c of categories) {
     const cSlug = getCategorySlug(c);
     const seo = categoryDetailsMap[c] || {};
-    const catTitle = seo.seoTitle || `${c} Supplier UAE | Al Zaydan International`;
-    const catDesc = seo.metaDescription || `Browse all ${c} products from Al Zaydan International FZE. Wholesale pricing and fast shipping across UAE and GCC.`;
-    const canonicalUrl = normalizeUrl(`/category/${cSlug}/`);
+    const baseTitle = seo.seoTitle || `${c} Supplier UAE | Al Zaydan International`;
+    const baseDesc = trimAtWordBoundary(
+      seo.metaDescription || `Browse all ${c} products from Al Zaydan International FZE. Wholesale pricing and fast shipping across UAE and GCC.`,
+      155
+    );
 
     const catProducts = products.filter(p => p.category === c && !p.noIndex);
-    const prodListHtml = catProducts.length > 0
-      ? `<ul>
-${catProducts.map(p => {
-  const pSlug = p.slug || slug(p.name) || p.id;
-  const priceTxt = formatPriceText(p);
-  const imgTag = p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" width="200" height="200" /> ` : '';
-  return `        <li>${imgTag}<a href="/product/${encodeURIComponent(pSlug)}/">${esc(p.name)}</a> — ${esc(priceTxt)}</li>`;
-}).join('\n')}
-      </ul>`
-      : '<p>Browse our B2B wholesale catalog or contact us for custom sourcing in this category.</p>';
+    const totalPages = Math.max(1, Math.ceil(catProducts.length / CATEGORY_PAGE_SIZE));
 
-    const bodyHtml = `
-      <nav aria-label="Breadcrumb">
-        <a href="/">Home</a> &gt; <span>${esc(c)}</span>
-      </nav>
-      <h1>${esc(c)} Products UAE</h1>
-      <p>Al Zaydan International FZE supplies wholesale ${esc(c)} products to businesses across Dubai, Abu Dhabi, Sharjah, Ajman, and the GCC. Sourced from verified manufacturers with competitive bulk pricing.</p>
-      <h2>Available Products (${catProducts.length})</h2>
-      ${prodListHtml}
-      <p><a href="/rfq/">Request a Bulk Quote for ${esc(c)}</a></p>
-      ${categoryNavHtml}`;
+    for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+      const start = (pageNum - 1) * CATEGORY_PAGE_SIZE;
+      const pageProducts = catProducts.slice(start, start + CATEGORY_PAGE_SIZE);
+      const routePath = pageNum === 1 ? `/category/${cSlug}/` : `/category/${cSlug}/page/${pageNum}/`;
+      const canonicalUrl = normalizeUrl(routePath);
+      const pageTitle = pageNum > 1 ? `${c} - Page ${pageNum} | Al Zaydan International` : baseTitle;
+      const prevUrl = pageNum > 1 ? (pageNum === 2 ? `/category/${cSlug}/` : `/category/${cSlug}/page/${pageNum - 1}/`) : '';
+      const nextUrl = pageNum < totalPages ? `/category/${cSlug}/page/${pageNum + 1}/` : '';
 
-    const itemListSchema = {
-      '@context': 'https://schema.org',
-      '@type': 'ItemList',
-      name: c,
-      url: canonicalUrl,
-      numberOfItems: catProducts.length,
-      itemListElement: catProducts.map((p, idx) => ({
-        '@type': 'ListItem',
-        position: idx + 1,
-        name: p.name,
-        url: normalizeUrl(`/product/${p.slug || slug(p.name) || p.id}/`),
-      })),
-    };
+      const breadcrumbs = [
+        { name: 'Home', url: '/' },
+        { name: c, url: `/category/${cSlug}/` },
+        ...(pageNum > 1 ? [{ name: `Page ${pageNum}`, url: canonicalUrl }] : []),
+      ];
 
-    const html = buildPage({
-      title: catTitle,
-      description: catDesc,
-      canonical: canonicalUrl,
-      ogTitle: catTitle,
-      ogDesc: catDesc,
-      ogImage: getCategoryImage(c),
-      bodyHtml,
-      schemaJson: [
-        getOrganizationSchema(),
-        getBreadcrumbSchema([
-          { name: 'Home', url: '/' },
-          { name: c, url: canonicalUrl },
-        ]),
-        itemListSchema,
-      ],
-    });
+      const itemListSchema = {
+        '@context': 'https://schema.org',
+        '@type': 'ItemList',
+        name: c,
+        url: canonicalUrl,
+        numberOfItems: pageProducts.length,
+        itemListElement: pageProducts.map((p, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: p.name,
+          url: normalizeUrl(`/product/${p.slug || slug(p.name) || p.id}/`),
+        })),
+      };
 
-    writeFile(path.join(DIST, 'category', cSlug, 'index.html'), html);
-    categoryCount++;
-    manifest.categories.push({ slug: cSlug, lastmod: manifest.generatedAt });
-    console.log(`  ✅  category/${cSlug}/index.html (${catProducts.length} products)`);
+      const html = buildPage({
+        routePath,
+        title: pageTitle,
+        description: baseDesc,
+        canonical: canonicalUrl,
+        ogTitle: pageTitle,
+        ogDesc: baseDesc,
+        ogImage: getCategoryImage(c),
+        seedState: { ...sharedBaseState, products: catProducts },
+        schemaJson: [
+          getOrganizationSchema(),
+          getBreadcrumbSchema(breadcrumbs),
+          ...(pageProducts.length > 0 ? [itemListSchema] : []),
+        ],
+        prevUrl,
+        nextUrl,
+      });
+
+      const outFile = pageNum === 1
+        ? path.join(DIST, 'category', cSlug, 'index.html')
+        : path.join(DIST, 'category', cSlug, 'page', String(pageNum), 'index.html');
+      writeFile(outFile, html);
+      categoryPageCount++;
+      manifest.categories.push({ path: routePath, slug: cSlug, page: pageNum, lastmod: manifest.generatedAt });
+    }
+    console.log(`  ✅  category/${cSlug}/ (${catProducts.length} products, ${totalPages} page(s))`);
   }
 
-  // ── 4. Pre-render Published Blog Posts ─────────────────────────────────────
+  // ── 4. SSR Published Blog Posts ────────────────────────────────────────────
   if (blogs.length > 0) {
-    console.log(`\n🏗  Pre-rendering ${blogs.length} blog post(s)…`);
+    console.log(`\n🏗  SSR Pre-rendering ${blogs.length} blog post(s)…`);
     for (const b of blogs) {
       const bSlug = b.slug;
-      const canonicalUrl = normalizeUrl(`/blog/${bSlug}/`);
+      const routePath = `/blog/${bSlug}/`;
+      const canonicalUrl = normalizeUrl(routePath);
       const title = b.metaTitle || `${b.title} | Al Zaydan International`;
-      const desc = b.metaDescription || b.excerpt || `${b.title} — industrial insights from Al Zaydan International UAE.`;
+      const desc = trimAtWordBoundary(b.metaDescription || b.excerpt || `${b.title} — industrial insights from Al Zaydan International UAE.`, 155);
       const cover = b.coverImage || `${BASE_URL}/images/og-banner.jpg`;
       const lastmod = extractLastmod(b, manifest.generatedAt);
 
-      const bodyHtml = `
-        <nav aria-label="Breadcrumb">
-          <a href="/">Home</a> &gt; <a href="/blog/">Blog</a> &gt; <span>${esc(b.title)}</span>
-        </nav>
-        <h1>${esc(b.title)}</h1>
-        ${b.coverImage ? `<img src="${esc(b.coverImage)}" alt="${esc(b.title)}" width="800" height="420" />` : ''}
-        ${b.excerpt ? `<p><strong>${esc(b.excerpt)}</strong></p>` : ''}
-        ${b.content ? `<article>${String(b.content)}</article>` : ''}
-        <p><a href="/blog/">Back to All Articles</a></p>
-        ${categoryNavHtml}`;
+      const relatedIds = new Set(Array.isArray(b.relatedProductIds) ? b.relatedProductIds : []);
+      const blogProducts = relatedIds.size > 0
+        ? products.filter(p => relatedIds.has(p.id))
+        : homeProductsSlice.slice(0, 12);
 
       const articleSchema = {
         '@context': 'https://schema.org',
@@ -702,6 +863,7 @@ ${catProducts.map(p => {
       };
 
       writeFile(path.join(DIST, 'blog', bSlug, 'index.html'), buildPage({
+        routePath,
         title,
         description: desc,
         canonical: canonicalUrl,
@@ -709,7 +871,7 @@ ${catProducts.map(p => {
         ogDesc: desc,
         ogImage: cover,
         ogType: 'article',
-        bodyHtml,
+        seedState: { ...sharedBaseState, products: blogProducts },
         schemaJson: [
           getOrganizationSchema(),
           getBreadcrumbSchema([
@@ -725,87 +887,49 @@ ${catProducts.map(p => {
     }
   }
 
-  // ── 5. Pre-render Static Pages ─────────────────────────────────────────────
+  // ── 5. SSR Static Pages ────────────────────────────────────────────────────
   const STATIC_PAGES = [
     {
       route: 'about',
       crumb: 'About Us',
       title: 'About Al Zaydan International | UAE B2B Supplier',
       description: 'Learn about Al Zaydan International FZE — an Ajman Free Zone company supplying industrial, safety and packaging materials across the UAE and GCC.',
-      bodyHtml: `
-        <h1>About Al Zaydan International</h1>
-        <p>Al Zaydan International FZE is a UAE-based B2B industrial materials trading and distribution company licensed in the Ajman Free Zone, supplying businesses across the UAE and GCC.</p>
-        <h2>What We Supply</h2>
-        <ul>${categories.map(c => `<li><a href="/category/${encodeURIComponent(getCategorySlug(c))}/">${esc(c)}</a></li>`).join('')}</ul>
-        ${categoryNavHtml}`,
     },
     {
       route: 'contact',
       crumb: 'Contact',
       title: 'Contact Al Zaydan International | B2B Industrial Supplies UAE',
       description: 'Contact Al Zaydan International FZE for B2B industrial materials sourcing enquiries. Ajman Free Zone, UAE. Available via WhatsApp, email & phone.',
-      bodyHtml: `
-        <h1>Contact Al Zaydan International</h1>
-        <p>Contact our team for B2B industrial materials sourcing, wholesale pricing, and bulk procurement inquiries across the UAE and GCC.</p>
-        <address>
-          <p><strong>Al Zaydan International FZE</strong></p>
-          <p>Ajman Free Zone, C1 Building, Ajman, United Arab Emirates</p>
-          <p>Email: <a href="mailto:info@alzaydanintl.com">info@alzaydanintl.com</a></p>
-          <p>Phone: <a href="tel:+971551551329">+971 55 155 1329</a></p>
-        </address>
-        ${categoryNavHtml}`,
     },
     {
       route: 'rfq',
       crumb: 'Request for Quote',
       title: 'Request a Bulk Quote | Al Zaydan International UAE',
       description: 'Submit a Request for Quotation to Al Zaydan International. Get competitive wholesale pricing on traffic safety, packaging & industrial supplies in the UAE.',
-      bodyHtml: `
-        <h1>Request for Quote — Bulk Industrial Materials UAE</h1>
-        <p>Submit a Request for Quote (RFQ) for bulk industrial materials from Al Zaydan International FZE. Our sales team responds with formal wholesale pricing within 24 hours.</p>
-        ${categoryNavHtml}`,
     },
     {
       route: 'blog',
       crumb: 'Blog',
       title: 'Safety Guides & Industry Blog | Al Zaydan International UAE',
       description: 'Industry insights from Al Zaydan International — market trends, material prices, and updates on UAE industrial and construction sectors.',
-      bodyHtml: `
-        <h1>Safety Guides &amp; Industry Insights — UAE</h1>
-        <p>Expert resources on site compliance, equipment selection, and industrial sourcing across the UAE and GCC.</p>
-        ${blogs.length > 0 ? `<ul>${blogs.map(b => `<li><a href="/blog/${encodeURIComponent(b.slug)}/">${esc(b.title)}</a></li>`).join('')}</ul>` : ''}
-        ${categoryNavHtml}`,
     },
     {
       route: 'solutions',
       crumb: 'Solutions',
       title: 'Industrial Supply Divisions UAE | Al Zaydan International',
       description: 'Four B2B supply divisions: packaging & adhesives, LED signage, reflective safety materials, and printing consumables across the UAE & GCC.',
-      bodyHtml: `
-        <h1>B2B Industrial Procurement Solutions — UAE</h1>
-        <p>Al Zaydan International FZE provides end-to-end B2B industrial procurement solutions for businesses across the UAE and GCC.</p>
-        ${categoryNavHtml}`,
     },
     {
       route: 'categories',
       crumb: 'All Categories',
       title: 'All Product Categories | Al Zaydan International UAE',
       description: 'Browse all 12 B2B industrial product categories from Al Zaydan International FZE across the UAE and GCC.',
-      bodyHtml: `
-        <h1>All Product Categories — Al Zaydan International UAE</h1>
-        <ul>
-          ${categories.map(c => `<li><a href="/category/${encodeURIComponent(getCategorySlug(c))}/">${esc(c)}</a> (${products.filter(p => p.category === c).length} products)</li>`).join('\n          ')}
-        </ul>`,
     },
     {
       route: 'legal',
       crumb: 'Legal & Policies',
       title: 'Legal & Privacy Policy | Al Zaydan International UAE',
       description: 'Terms of Sale, Privacy Policy & Cookie Preferences for Al Zaydan International FZE — UAE B2B industrial materials supplier.',
-      bodyHtml: `
-        <h1>Terms of Sale, Privacy Policy &amp; Cookie Preferences</h1>
-        <p>Review the legal terms, privacy policy, and B2B terms of sale for Al Zaydan International FZE, Ajman Free Zone, UAE.</p>
-        ${categoryNavHtml}`,
     },
     {
       route: 'search',
@@ -813,61 +937,41 @@ ${catProducts.map(p => {
       robots: 'noindex, follow',
       title: 'Search Industrial Products | Al Zaydan International UAE',
       description: 'Search industrial supplies, traffic safety equipment, and packaging materials from Al Zaydan International.',
-      bodyHtml: `
-        <h1>Search Industrial Products</h1>
-        <p>Filter and search our B2B wholesale catalog by product name, brand, or category.</p>
-        ${categoryNavHtml}`,
     },
     {
       route: 'traffic-safety-equipment-uae',
       crumb: 'Traffic Safety Equipment UAE',
       title: 'Traffic Safety Equipment Supplier UAE | Al Zaydan International',
       description: 'Leading supplier of traffic safety equipment in UAE. Cones, barriers, reflective signs, road delineators and more — wholesale B2B pricing from Ajman.',
-      bodyHtml: `
-        <h1>Traffic Safety Equipment Supplier UAE</h1>
-        <p>Al Zaydan International FZE supplies certified traffic cones, road barriers, delineators, speed humps, and warning signs across the UAE and GCC.</p>
-        <ul>${products.filter(p => p.category === 'Road Safety, Traffic & Solar').slice(0, 20).map(p => `<li><a href="/product/${encodeURIComponent(p.slug || slug(p.name) || p.id)}/">${esc(p.name)}</a> — ${esc(formatPriceText(p))}</li>`).join('')}</ul>
-        ${categoryNavHtml}`,
     },
     {
       route: 'road-safety-products-uae',
       crumb: 'Road Safety Products UAE',
       title: 'Road Safety Products UAE | Wholesale B2B Supplier — Al Zaydan',
       description: 'Wholesale road safety products in UAE and GCC. Al Zaydan International supplies road markers, guardrails, safety signs and traffic control equipment.',
-      bodyHtml: `
-        <h1>Road Safety Products Supplier UAE</h1>
-        <p>Wholesale road safety products for highway contractors and infrastructure projects across the UAE and GCC.</p>
-        ${categoryNavHtml}`,
     },
     {
       route: 'reflective-sheeting-uae',
       crumb: 'Reflective Sheeting UAE',
       title: 'Reflective Sheeting Supplier UAE | Al Zaydan International FZE',
       description: 'Buy reflective sheeting in UAE — Type I, Type II, and high-intensity grades. Al Zaydan International supplies reflective materials for road signs and markings.',
-      bodyHtml: `
-        <h1>Reflective Sheeting Supplier UAE</h1>
-        <p>Diamond Grade, High Intensity Prismatic, DOT-C2, ECE-104, and SOLAS retroreflective sheeting and tapes in bulk across the UAE and GCC.</p>
-        ${categoryNavHtml}`,
     },
     {
       route: 'packaging-materials-supplier-uae',
       crumb: 'Packaging Materials UAE',
       title: 'Packaging Materials Supplier UAE | Bulk B2B — Al Zaydan',
       description: 'Bulk packaging materials supplier in UAE. Stretch film, strapping, tape, bubble wrap and industrial packaging solutions from Al Zaydan International, Ajman.',
-      bodyHtml: `
-        <h1>Packaging Materials Supplier UAE</h1>
-        <p>Wholesale BOPP packing tapes, hot melt adhesives, foam tapes, and industrial packaging supplies across the UAE and GCC.</p>
-        <ul>${products.filter(p => p.category === 'Packaging, Tapes & Adhesives').slice(0, 20).map(p => `<li><a href="/product/${encodeURIComponent(p.slug || slug(p.name) || p.id)}/">${esc(p.name)}</a> — ${esc(formatPriceText(p))}</li>`).join('')}</ul>
-        ${categoryNavHtml}`,
     },
   ];
 
-  console.log(`\n🏗  Pre-rendering ${STATIC_PAGES.length} static pages…`);
+  console.log(`\n🏗  SSR Pre-rendering ${STATIC_PAGES.length} static pages…`);
   let staticCount = 0;
 
   for (const page of STATIC_PAGES) {
-    const canonicalUrl = normalizeUrl(`/${page.route}/`);
+    const routePath = `/${page.route}/`;
+    const canonicalUrl = normalizeUrl(routePath);
     const html = buildPage({
+      routePath,
       title: page.title,
       description: page.description,
       canonical: canonicalUrl,
@@ -875,7 +979,7 @@ ${catProducts.map(p => {
       ogDesc: page.description,
       ogImage: `${BASE_URL}/images/og-banner.jpg`,
       robots: page.robots || 'index, follow',
-      bodyHtml: page.bodyHtml,
+      seedState: { ...sharedBaseState, products: homeProductsSlice },
       schemaJson: [
         getOrganizationSchema(),
         getBreadcrumbSchema([
@@ -900,6 +1004,7 @@ ${catProducts.map(p => {
     '/api/upload-to-r2             /.netlify/functions/upload-to-r2             200!',
     '/api/get-ip                   /.netlify/functions/get-ip                   200!',
     '/api/parse-product-ai         /.netlify/functions/parse-product-ai         200!',
+    '/api/trigger-rebuild          /.netlify/functions/trigger-rebuild          200!',
     '',
   ];
 
@@ -920,6 +1025,24 @@ ${catProducts.map(p => {
   for (const [oldSlug, targetSlug] of Object.entries(seoConfig.legacyCategoryRedirects)) {
     redirectLines.push(`/category/${oldSlug}   /category/${targetSlug}/  301!`);
     redirectLines.push(`/category/${oldSlug}/  /category/${targetSlug}/  301!`);
+  }
+  redirectLines.push('/category/bulk-deals   /search/  301!');
+  redirectLines.push('/category/bulk-deals/  /search/  301!');
+  redirectLines.push('/category/bulk-offers  /search/  301!');
+  redirectLines.push('/category/bulk-offers/ /search/  301!');
+
+  redirectLines.push('', '# Canonicalize /category/:slug/page/1/ -> /category/:slug/');
+  for (const c of categories) {
+    const cSlug = getCategorySlug(c);
+    redirectLines.push(`/category/${cSlug}/page/1   /category/${cSlug}/  301!`);
+    redirectLines.push(`/category/${cSlug}/page/1/  /category/${cSlug}/  301!`);
+  }
+
+  if (duplicateRedirects.length > 0) {
+    redirectLines.push('', '# Deduplicated product slug 301 safety rules');
+    for (const d of duplicateRedirects) {
+      redirectLines.push(`# ${d.name} (kept winner at /product/${d.oldSlug}/; variant -> /product/${d.newSlug}/)`);
+    }
   }
 
   redirectLines.push('', '# Redirect legacy product ID URLs to canonical product slug URLs');
@@ -950,11 +1073,14 @@ ${catProducts.map(p => {
   fs.writeFileSync(path.join(DIST, '_redirects'), redirectLines.join('\n'), 'utf-8');
   console.log('  ✅  Written dist/_redirects');
 
+  // Clean up SSR bundle directory so Netlify only publishes static client assets & HTML
+  fs.rmSync(path.join(DIST, 'server'), { recursive: true, force: true });
+
   // Write manifest for generate-sitemap.cjs
   fs.writeFileSync(path.join(DIST, '.prerender-manifest.json'), JSON.stringify(manifest), 'utf-8');
 
-  const totalPages = 1 + productCount + staticCount + categoryCount + blogs.length;
-  console.log(`\n🎉  Pre-render complete! Total pages: ${totalPages} (products: ${productCount}, categories: ${categoryCount}, blogs: ${blogs.length}, static: ${staticCount})`);
+  const totalPages = 1 + productCount + staticCount + categoryPageCount + blogs.length;
+  console.log(`\n🎉  SSR Pre-render complete! Total pages: ${totalPages} (products: ${productCount}, category pages: ${categoryPageCount}, blogs: ${blogs.length}, static: ${staticCount})`);
 }
 
 main().catch((err) => {
