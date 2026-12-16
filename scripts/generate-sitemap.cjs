@@ -2,116 +2,116 @@
 /**
  * scripts/generate-sitemap.cjs
  * ─────────────────────────────────────────────────────────────────────────────
- * Build-time sitemap generator for alzaydaninternational.com
+ * Build-time sitemap generator for alzaydaninternational.com (non-www + trailing `/`).
+ * Runs AFTER `prerender.cjs` in `postbuild` and writes clean XML sitemaps to BOTH
+ * `public/` and `dist/` so Netlify serves static 200-status sitemaps directly.
  *
- * Run:  node scripts/generate-sitemap.cjs
- *       (automatically called by `npm run build` via postbuild hook)
- *
- * Writes:
- *   public/sitemap.xml              → <sitemapindex> linking all sub-sitemaps
- *   public/sitemap-products.xml     → all pre-rendered product URLs
- *   public/sitemap-pages.xml        → static pages
- *   public/sitemap-categories.xml   → category pages
- *   public/sitemap-blogs.xml        → published blog posts (fetched from Firestore)
- *
- * The Netlify Function at /sitemap.xml provides identical real-time output.
- * ─────────────────────────────────────────────────────────────────────────────
+ * Excludes all noindex/disallowed paths (/search, /cart, /admin, /checkout).
  */
+
+'use strict';
 
 const fs = require('fs');
 const path = require('path');
 
-// Load .env.local if present (local development)
-try {
-  require('dotenv').config({ path: path.join(__dirname, '..', '.env.local') });
-} catch (_) {
-  // dotenv not available in some environments — env vars already set by CI/CD
-}
+const ROOT = path.join(__dirname, '..');
+const DIST = path.join(ROOT, 'dist');
+const PUBLIC = path.join(ROOT, 'public');
+const SEO_CONFIG_PATH = path.join(ROOT, 'src', 'data', 'seoCatalogConfig.json');
+const MANIFEST_PATH = path.join(DIST, '.prerender-manifest.json');
 
-const BASE_URL = 'https://www.alzaydaninternational.com';
-const PROJECT_ID = process.env.VITE_FIREBASE_PROJECT_ID || 'al-zaydan-international';
-const API_KEY = process.env.VITE_FIREBASE_API_KEY || process.env.FIREBASE_API_KEY;
+try {
+  require('dotenv').config({ path: path.join(ROOT, '.env.local') });
+} catch (_) {}
+
+const seoConfig = JSON.parse(fs.readFileSync(SEO_CONFIG_PATH, 'utf-8'));
+const BASE_URL = seoConfig.baseUrl; // https://alzaydaninternational.com
 const TODAY = new Date().toISOString().split('T')[0];
 
-const DIST = path.join(__dirname, '..', 'dist');
-const PUBLIC = path.join(__dirname, '..', 'public');
+function fileLastmod(relPath) {
+  try {
+    return fs.statSync(path.join(ROOT, relPath)).mtime.toISOString().split('T')[0];
+  } catch {
+    return TODAY;
+  }
+}
 
+// Only canonical, indexable, 200-status pages (NO /search, /cart, /admin)
 const STATIC_URLS = [
-  { path: '/',                                   changefreq: 'daily',   priority: '1.0' },
-  { path: '/about',                              changefreq: 'monthly', priority: '0.8' },
-  { path: '/solutions',                          changefreq: 'monthly', priority: '0.8' },
-  { path: '/contact',                            changefreq: 'monthly', priority: '0.8' },
-  { path: '/rfq',                                changefreq: 'monthly', priority: '0.8' },
-  { path: '/categories',                         changefreq: 'weekly',  priority: '0.8' },
-  { path: '/blog',                               changefreq: 'weekly',  priority: '0.7' },
-  { path: '/search',                             changefreq: 'weekly',  priority: '0.6' },
-  { path: '/legal',                              changefreq: 'yearly',  priority: '0.3' },
-  { path: '/traffic-safety-equipment-uae',       changefreq: 'monthly', priority: '0.8' },
-  { path: '/road-safety-products-uae',           changefreq: 'monthly', priority: '0.8' },
-  { path: '/reflective-sheeting-uae',            changefreq: 'monthly', priority: '0.8' },
-  { path: '/packaging-materials-supplier-uae',   changefreq: 'monthly', priority: '0.8' },
+  { path: '/',                                  src: 'src/pages/Home.tsx',                   changefreq: 'daily',   priority: '1.0' },
+  { path: '/about/',                            src: 'src/pages/AboutPage.tsx',              changefreq: 'monthly', priority: '0.8' },
+  { path: '/solutions/',                        src: 'src/pages/SolutionsPage.tsx',          changefreq: 'monthly', priority: '0.8' },
+  { path: '/contact/',                          src: 'src/pages/ContactPage.tsx',            changefreq: 'monthly', priority: '0.8' },
+  { path: '/rfq/',                              src: 'src/pages/RFQPage.tsx',                changefreq: 'monthly', priority: '0.8' },
+  { path: '/categories/',                       src: 'src/pages/CategoriesMobilePage.tsx',   changefreq: 'weekly',  priority: '0.8' },
+  { path: '/blog/',                             src: 'src/pages/BlogPage.tsx',               changefreq: 'weekly',  priority: '0.7' },
+  { path: '/legal/',                            src: 'src/pages/LegalPage.tsx',              changefreq: 'yearly',  priority: '0.3' },
+  { path: '/traffic-safety-equipment-uae/',     src: 'src/pages/TrafficSafetyPage.tsx',      changefreq: 'monthly', priority: '0.8' },
+  { path: '/road-safety-products-uae/',         src: 'src/pages/RoadSafetyPage.tsx',         changefreq: 'monthly', priority: '0.8' },
+  { path: '/reflective-sheeting-uae/',          src: 'src/pages/ReflectiveSheetingPage.tsx', changefreq: 'monthly', priority: '0.8' },
+  { path: '/packaging-materials-supplier-uae/', src: 'src/pages/PackagingMaterialsPage.tsx', changefreq: 'monthly', priority: '0.8' },
 ];
 
-const CATEGORY_SLUGS = [
-  'traffic-safety','safety-gear','reflectors-signage','industrial-tools',
-  'road-studs','printing-supplies','flexible-packaging-raw-materials',
-  'industrial-adhesive-tapes','industrial-sealants-adhesives',
-  'industrial-diamond-tools','lights-lighting','home-improvement-solutions',
-  'security-packaging-solutions','plastic-sheet-materials',
-];
+function slugify(title) {
+  return String(title || '')
+    .toLowerCase().trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 80);
+}
 
 function urlEntry({ loc, lastmod, changefreq, priority }) {
   const lastmodTag = lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : '';
   return `\n  <url>\n    <loc>${loc}</loc>${lastmodTag}\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`;
 }
 
-function writePublic(filename, xml) {
+function writeSitemap(filename, xml) {
   fs.mkdirSync(PUBLIC, { recursive: true });
   fs.writeFileSync(path.join(PUBLIC, filename), xml, 'utf8');
-  console.log(`  ✅  Written → public/${filename}`);
+  if (fs.existsSync(DIST)) {
+    fs.writeFileSync(path.join(DIST, filename), xml, 'utf8');
+  }
+  console.log(`  ✅  Written → public/${filename} & dist/${filename}`);
 }
 
-async function fetchBlogSlugs() {
-  const endpoint = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:runQuery`;
-  const url = API_KEY ? `${endpoint}?key=${API_KEY}` : endpoint;
-  const body = JSON.stringify({
-    structuredQuery: {
-      from: [{ collectionId: 'blogs' }],
-      where: { fieldFilter: { field: { fieldPath: 'published' }, op: 'EQUAL', value: { booleanValue: true } } },
-      select: { fields: [{ fieldPath: 'slug' }, { fieldPath: 'updatedAt' }, { fieldPath: 'publishedAt' }] },
-    },
-  });
-
-  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
-  if (!res.ok) throw new Error(`Firestore responded ${res.status}: ${await res.text()}`);
-  const data = await res.json();
-
-  return data
-    .filter(item => item.document?.fields?.slug?.stringValue)
-    .map(item => {
-      const f = item.document.fields;
-      const rawDate = f.updatedAt?.stringValue || f.publishedAt?.stringValue || TODAY;
-      return { slug: f.slug.stringValue, lastmod: rawDate.split('T')[0] };
-    })
-    .sort((a, b) => b.lastmod.localeCompare(a.lastmod));
-}
-
-function getProductSlugsFromDist() {
-  const productDir = path.join(DIST, 'product');
-  if (!fs.existsSync(productDir)) return [];
-  return fs.readdirSync(productDir).filter(name => {
-    try { return fs.statSync(path.join(productDir, name)).isDirectory(); } catch { return false; }
+function readDistDirSlugs(subDir) {
+  const dir = path.join(DIST, subDir);
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter(name => {
+    try { return fs.statSync(path.join(dir, name)).isDirectory(); } catch { return false; }
   });
 }
 
 async function main() {
-  console.log('\n🗺  Generating all sitemap files…\n');
+  console.log('\n🗺  Generating all canonical sitemaps…\n');
 
-  // ── 1. Sitemap Index (the master file) ────────────────────────────────────
+  let manifest = null;
+  if (fs.existsSync(MANIFEST_PATH)) {
+    try {
+      manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf-8'));
+    } catch (_) {}
+  }
+
+  const categoryEntries = (manifest && Array.isArray(manifest.categories) && manifest.categories.length > 0)
+    ? manifest.categories
+    : seoConfig.categories.map(c => ({ slug: slugify(c), lastmod: TODAY }));
+
+  const productEntriesList = (manifest && Array.isArray(manifest.products) && manifest.products.length > 0)
+    ? manifest.products
+    : readDistDirSlugs('product').map(s => ({ slug: s, lastmod: TODAY }));
+
+  const blogEntriesList = (manifest && Array.isArray(manifest.blogs))
+    ? manifest.blogs
+    : [];
+
+  // ── 1. Sitemap Index ──────────────────────────────────────────────────────
+  const latestBlogDate = blogEntriesList.length > 0
+    ? blogEntriesList.map(b => b.lastmod).sort().reverse()[0]
+    : TODAY;
+
   const sitemapIndexXml = `<?xml version="1.0" encoding="UTF-8"?>
-<!-- Al Zaydan International FZE — Sitemap Index -->
-<!-- Build-time generated: ${new Date().toISOString()} -->
-<!-- Real-time version served by Netlify Function at /sitemap.xml -->
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <sitemap>
     <loc>${BASE_URL}/sitemap-pages.xml</loc>
@@ -127,73 +127,76 @@ async function main() {
   </sitemap>
   <sitemap>
     <loc>${BASE_URL}/sitemap-blogs.xml</loc>
-    <lastmod>${TODAY}</lastmod>
+    <lastmod>${latestBlogDate}</lastmod>
   </sitemap>
 </sitemapindex>`;
-  writePublic('sitemap.xml', sitemapIndexXml);
+  writeSitemap('sitemap.xml', sitemapIndexXml);
 
-  // ── 2. Pages sitemap ─────────────────────────────────────────────────────
-  const pagesEntries = STATIC_URLS
-    .map(u => urlEntry({ loc: `${BASE_URL}${u.path === '/' ? '' : u.path}`, lastmod: TODAY, changefreq: u.changefreq, priority: u.priority }))
+  // ── 2. Pages Sitemap ──────────────────────────────────────────────────────
+  const pagesXml = STATIC_URLS
+    .map(u => urlEntry({
+      loc: `${BASE_URL}${u.path}`,
+      lastmod: fileLastmod(u.src),
+      changefreq: u.changefreq,
+      priority: u.priority,
+    }))
     .join('');
-  writePublic('sitemap-pages.xml', `<?xml version="1.0" encoding="UTF-8"?>
-<!-- Al Zaydan International FZE — Pages Sitemap — ${STATIC_URLS.length} pages -->
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${pagesEntries}
+  writeSitemap('sitemap-pages.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pagesXml}
 </urlset>`);
 
-  // ── 3. Categories sitemap ─────────────────────────────────────────────────
-  const catEntries = CATEGORY_SLUGS
-    .map(s => urlEntry({ loc: `${BASE_URL}/category/${s}`, lastmod: TODAY, changefreq: 'weekly', priority: '0.8' }))
+  // ── 3. Categories Sitemap (12 canonical categories) ───────────────────────
+  const catsXml = categoryEntries
+    .map(c => urlEntry({
+      loc: `${BASE_URL}/category/${encodeURIComponent(c.slug)}/`,
+      lastmod: c.lastmod || TODAY,
+      changefreq: 'weekly',
+      priority: '0.8',
+    }))
     .join('');
-  writePublic('sitemap-categories.xml', `<?xml version="1.0" encoding="UTF-8"?>
-<!-- Al Zaydan International FZE — Categories Sitemap — ${CATEGORY_SLUGS.length} categories -->
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${catEntries}
+  writeSitemap('sitemap-categories.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${catsXml}
 </urlset>`);
-  console.log(`  📁  Categories: ${CATEGORY_SLUGS.length}`);
 
-  // ── 4. Products sitemap (from pre-rendered dist/product/* directories) ────
-  const productSlugs = getProductSlugsFromDist();
-  const productEntries = productSlugs
-    .map(s => urlEntry({ loc: `${BASE_URL}/product/${encodeURIComponent(s)}`, lastmod: TODAY, changefreq: 'weekly', priority: '0.9' }))
+  // ── 4. Products Sitemap ───────────────────────────────────────────────────
+  const prodsXml = productEntriesList
+    .map(p => urlEntry({
+      loc: `${BASE_URL}/product/${encodeURIComponent(p.slug)}/`,
+      lastmod: p.lastmod || TODAY,
+      changefreq: 'weekly',
+      priority: '0.9',
+    }))
     .join('');
-  writePublic('sitemap-products.xml', `<?xml version="1.0" encoding="UTF-8"?>
-<!-- Al Zaydan International FZE — Products Sitemap — ${productSlugs.length} products -->
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${productEntries}
+  writeSitemap('sitemap-products.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${prodsXml}
 </urlset>`);
-  console.log(`  📦  Products: ${productSlugs.length}`);
 
-  // ── 5. Blogs sitemap (fetched from Firestore) ────────────────────────────
-  let blogEntries = [];
-  try {
-    blogEntries = await fetchBlogSlugs();
-    console.log(`  ✅  Fetched ${blogEntries.length} published blog post(s) from Firestore`);
-  } catch (err) {
-    console.warn(`  ⚠️  Could not fetch blog slugs (${err.message}) — blogs sitemap will be empty`);
+  // ── 5. Blogs Sitemap ──────────────────────────────────────────────────────
+  const blogsXml = blogEntriesList
+    .map(b => urlEntry({
+      loc: `${BASE_URL}/blog/${encodeURIComponent(b.slug)}/`,
+      lastmod: b.lastmod || TODAY,
+      changefreq: 'monthly',
+      priority: '0.6',
+    }))
+    .join('');
+  writeSitemap('sitemap-blogs.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${blogsXml}
+</urlset>`);
+
+  // Clean temporary build manifest so it isn't deployed publicly
+  if (fs.existsSync(MANIFEST_PATH)) {
+    fs.unlinkSync(MANIFEST_PATH);
   }
 
-  const blogsXmlEntries = blogEntries
-    .map(b => urlEntry({ loc: `${BASE_URL}/blog/${b.slug}`, lastmod: b.lastmod, changefreq: 'monthly', priority: '0.6' }))
-    .join('') || '\n  <!-- No published blog posts at build time -->';
-  writePublic('sitemap-blogs.xml', `<?xml version="1.0" encoding="UTF-8"?>
-<!-- Al Zaydan International FZE — Blogs Sitemap — ${blogEntries.length} posts -->
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${blogsXmlEntries}
-</urlset>`);
-
-  // ── Summary ───────────────────────────────────────────────────────────────
-  const totalUrls = STATIC_URLS.length + CATEGORY_SLUGS.length + productSlugs.length + blogEntries.length;
   console.log(`\n  ✅  Sitemap generation complete!`);
   console.log(`  📄  Static pages : ${STATIC_URLS.length}`);
-  console.log(`  📁  Categories  : ${CATEGORY_SLUGS.length}`);
-  console.log(`  📦  Products    : ${productSlugs.length}`);
-  console.log(`  📝  Blog posts  : ${blogEntries.length}`);
-  console.log(`  🔗  Total URLs  : ${totalUrls}\n`);
+  console.log(`  📁  Categories   : ${categoryEntries.length}`);
+  console.log(`  📦  Products     : ${productEntriesList.length}`);
+  console.log(`  📝  Blog posts   : ${blogEntriesList.length}\n`);
 }
 
 main().catch(err => {
   console.error('❌  Sitemap generation failed:', err);
-  process.exit(0); // Non-fatal — don't break the build
+  process.exit(1);
 });

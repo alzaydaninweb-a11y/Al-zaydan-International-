@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Layers, ArrowRight, MessageCircle, CheckCircle, Package } from 'lucide-react';
 import { useSEO } from '../lib/useSEO';
+import { generateBreadcrumbSchema } from '../lib/schemaGenerator';
 import { useStore } from '../context/StoreContext';
 import ProductListingGrid from '../components/home/ProductListingGrid';
 
@@ -20,16 +21,16 @@ const REFLECTIVE_SCHEMA = {
   description: 'High-grade reflective sheeting for traffic signs, road safety & construction in UAE. DOT, ECE, SOLAS certified. B2B wholesale supply from Ajman Free Zone. GCC-wide distribution.',
   provider: {
     '@type': 'Organization',
-    '@id': 'https://www.alzaydaninternational.com/#organization',
+    '@id': 'https://alzaydaninternational.com/#organization',
     name: 'Al Zaydan International FZE',
-    url: 'https://www.alzaydaninternational.com',
+    url: 'https://alzaydaninternational.com/',
   },
   areaServed: [
     { '@type': 'Country', name: 'United Arab Emirates' },
     { '@type': 'Country', name: 'Saudi Arabia' },
     { '@type': 'Country', name: 'Qatar' },
   ],
-  url: 'https://www.alzaydaninternational.com/reflective-sheeting-uae',
+  url: 'https://alzaydaninternational.com/reflective-sheeting-uae/',
 };
 
 export default function ReflectiveSheetingPage() {
@@ -46,12 +47,20 @@ export default function ReflectiveSheetingPage() {
   useSEO({
     title: 'Reflective Sheeting Supplier UAE | Al Zaydan International FZE',
     description: 'Buy reflective sheeting in UAE — Type I, Type II, and high-intensity grades. Al Zaydan International supplies reflective materials for road signs and markings.',
-    ogImage: 'https://www.alzaydaninternational.com/images/og-banner.jpg',
-    schema: REFLECTIVE_SCHEMA,
+    canonical: 'https://alzaydaninternational.com/reflective-sheeting-uae/',
+    ogImage: 'https://alzaydaninternational.com/images/og-banner.jpg',
+    schema: [
+      REFLECTIVE_SCHEMA,
+      generateBreadcrumbSchema([
+        { name: 'Home', url: '/' },
+        { name: 'Solutions', url: '/solutions/' },
+        { name: 'Reflective Sheeting UAE', url: '/reflective-sheeting-uae/' },
+      ]),
+    ],
   });
 
   const relatedProducts = products.filter(p =>
-    ['Reflectors & Signage', 'Traffic Safety', 'Safety Gear'].includes(p.category)
+    ['Road Safety, Traffic & Solar', 'Signage, LED & Electrical', 'Reflectors & Signage', 'Traffic Safety', 'Safety Gear'].includes(p.category)
   );
 
   return (
@@ -82,10 +91,10 @@ export default function ReflectiveSheetingPage() {
             Al Zaydan International FZE supplies DOT, ECE, and SOLAS certified reflective sheeting and reflective tapes to B2B customers across the UAE and GCC. Diamond Grade, High Intensity Prismatic, and Type II grades available.
           </p>
           <div className="flex flex-wrap gap-4">
-            <Link to="/rfq" className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-7 py-3.5 rounded-full transition-colors text-sm">
+            <Link to="/rfq/" className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-7 py-3.5 rounded-full transition-colors text-sm">
               Request a Quote <ArrowRight className="w-4 h-4" />
             </Link>
-            <Link to="/contact" className="inline-flex items-center gap-2 border border-white/30 hover:border-white/60 text-white font-bold px-7 py-3.5 rounded-full transition-colors text-sm">
+            <Link to="/contact/" className="inline-flex items-center gap-2 border border-white/30 hover:border-white/60 text-white font-bold px-7 py-3.5 rounded-full transition-colors text-sm">
               Contact Sales
             </Link>
           </div>
@@ -97,7 +106,7 @@ export default function ReflectiveSheetingPage() {
         <div className="max-w-7xl mx-auto flex items-center gap-2 text-sm text-slate-500">
           <Link to="/" className="hover:text-slate-900 transition-colors">Home</Link>
           <span>/</span>
-          <Link to="/solutions" className="hover:text-slate-900 transition-colors">Solutions</Link>
+          <Link to="/solutions/" className="hover:text-slate-900 transition-colors">Solutions</Link>
           <span>/</span>
           <span className="text-slate-900 font-semibold">Reflective Sheeting UAE</span>
         </div>
@@ -138,7 +147,7 @@ export default function ReflectiveSheetingPage() {
               Tell us the grade, width, quantity and application. We'll source the right specification and provide a competitive B2B quote within 24 hours.
             </p>
             <div className="space-y-3">
-              <Link to="/rfq" className="flex items-center justify-center gap-2 w-full bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold py-3.5 rounded-xl transition-colors text-sm">
+              <Link to="/rfq/" className="flex items-center justify-center gap-2 w-full bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold py-3.5 rounded-xl transition-colors text-sm">
                 <Package className="w-4 h-4" /> Submit RFQ Online
               </Link>
               <a href={waUrl} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 w-full bg-[#25D366] hover:bg-[#128C7E] text-white font-bold py-3.5 rounded-xl transition-colors text-sm">
@@ -159,7 +168,7 @@ export default function ReflectiveSheetingPage() {
             </div>
             <ProductListingGrid customProducts={relatedProducts} columns={6} />
             <div className="text-center mt-10">
-              <Link to="/category/reflectors-signage" className="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-bold px-8 py-4 rounded-full transition-colors">
+              <Link to="/category/signage-led-electrical/" className="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-bold px-8 py-4 rounded-full transition-colors">
                 View All Reflective Products <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
@@ -175,10 +184,10 @@ export default function ReflectiveSheetingPage() {
             Trusted by road contractors, sign fabricators, and safety companies across the UAE. Certified reflective materials in bulk — delivered from Ajman Free Zone across the GCC.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
-            <Link to="/rfq" className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-8 py-4 rounded-full transition-colors">
+            <Link to="/rfq/" className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-8 py-4 rounded-full transition-colors">
               Request a Quote <ArrowRight className="w-4 h-4" />
             </Link>
-            <Link to="/contact" className="inline-flex items-center border border-white/30 hover:border-white/60 text-white font-bold px-8 py-4 rounded-full transition-colors">
+            <Link to="/contact/" className="inline-flex items-center border border-white/30 hover:border-white/60 text-white font-bold px-8 py-4 rounded-full transition-colors">
               Contact Us
             </Link>
           </div>

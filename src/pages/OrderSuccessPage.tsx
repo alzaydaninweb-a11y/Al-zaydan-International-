@@ -1,8 +1,16 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Package, Truck, ArrowRight } from 'lucide-react';
+import { useSEO } from '../lib/useSEO';
 
 export default function OrderSuccessPage() {
+  useSEO({
+    title: 'Order Confirmed | Al Zaydan International',
+    description: 'Your order inquiry has been submitted.',
+    canonical: 'https://alzaydaninternational.com/order-success/',
+    noIndex: true,
+    noFollow: false,
+  });
   const orderId = `NXM-${Math.floor(10000000 + Math.random() * 90000000)}`;
 
   return (

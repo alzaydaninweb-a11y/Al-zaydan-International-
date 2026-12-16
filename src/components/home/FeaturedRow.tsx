@@ -22,7 +22,7 @@ export default function FeaturedRow() {
                 <h2 className="text-[15px] font-extrabold text-slate-900">Bestsellers</h2>
                 <span className="text-[10px] font-bold bg-red-500 text-white px-1.5 py-0.5 rounded-full">HOT</span>
               </div>
-              <Link to="/search" className="text-[12px] text-blue-600 font-semibold flex items-center gap-1 hover:text-blue-800 transition-colors">
+              <Link to="/search/" className="text-[12px] text-blue-600 font-semibold flex items-center gap-1 hover:text-blue-800 transition-colors">
                 See All <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
@@ -41,7 +41,7 @@ export default function FeaturedRow() {
             </div>
             <div className="divide-y divide-slate-100">
               {BULK_DEALS.map(p => (
-                <Link key={p.id} to={`/product/${p.slug || generateSlug(p.name)}`}
+                <Link key={p.id} to={`/product/${p.slug || generateSlug(p.name)}/`}
                   className="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50 group transition-colors">
                   <div className="w-12 h-12 rounded-lg overflow-hidden bg-slate-100 shrink-0">
                     <img src={p.image} alt={p.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform" />
@@ -55,7 +55,7 @@ export default function FeaturedRow() {
               ))}
             </div>
             <div className="p-3 border-t border-slate-100">
-              <Link to="/contact"
+              <Link to="/contact/"
                 className="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg bg-amber-400 hover:bg-amber-500 text-slate-900 text-[12px] font-bold transition-colors">
                 Request Bulk Quote <ArrowRight className="w-3.5 h-3.5" />
               </Link>

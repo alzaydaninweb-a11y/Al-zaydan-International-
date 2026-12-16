@@ -1,19 +1,27 @@
 import React, { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Mail, Phone, MapPin, Clock, Send, Building2, Globe, ChevronRight } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { sendEmail } from '../lib/emailService';
 import { useSEO } from '../lib/useSEO';
+import { generateBreadcrumbSchema } from '../lib/schemaGenerator';
 
 export default function ContactPage() {
   const { settings } = useStore();
+  const [searchParams] = useSearchParams();
+  const hasQueryParams = searchParams.has('inquiry') || searchParams.has('filter') || searchParams.has('sort');
 
   useSEO({
     title: 'Contact Al Zaydan International | B2B Industrial Supplies UAE',
-    // 64 chars ↑
     description: 'Contact Al Zaydan International FZE for B2B industrial materials sourcing enquiries. Ajman Free Zone, UAE. Available via WhatsApp, email & phone. Request a quote.',
-    // 163 chars ↑
-    canonical: 'https://www.alzaydaninternational.com/contact',
-    ogImage: 'https://www.alzaydaninternational.com/images/og-banner.jpg',
+    canonical: 'https://alzaydaninternational.com/contact/',
+    ogImage: 'https://alzaydaninternational.com/images/og-banner.jpg',
+    noIndex: hasQueryParams,
+    noFollow: false,
+    schema: generateBreadcrumbSchema([
+      { name: 'Home', url: '/' },
+      { name: 'Contact', url: '/contact/' },
+    ]),
   });
 
   const [form, setForm] = useState({

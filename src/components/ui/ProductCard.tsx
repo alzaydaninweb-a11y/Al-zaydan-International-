@@ -128,7 +128,7 @@ export default function ProductCard({ product, compact = false }: Props) {
     navigate(`/rfq?product=${encodeURIComponent(product.name)}`);
   };
 
-  const productUrl = `/product/${product.slug || generateSlug(product.name) || product.id}`;
+  const productUrl = `/product/${product.slug || generateSlug(product.name) || product.id}/`;
 
   /* Save */
   const handleSave = (e: React.MouseEvent) => {

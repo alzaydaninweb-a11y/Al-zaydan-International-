@@ -129,7 +129,7 @@ export default function ProductSection({ title, sectionId, tag = 'all', maxProdu
                 <SlidersHorizontal className="w-3.5 h-3.5" /> Filters
               </button>
             )}
-            <Link to="/search"
+            <Link to="/search/"
               className="flex items-center gap-1 text-[12px] text-blue-600 font-semibold hover:text-blue-800 transition-colors">
               View All <ArrowRight className="w-3.5 h-3.5" />
             </Link>

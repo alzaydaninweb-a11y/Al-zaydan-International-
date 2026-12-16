@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Package, Layers, ShieldCheck, Printer, ChevronDown, ChevronUp } from 'lucide-react';
 import { useSEO } from '../lib/useSEO';
+import { generateBreadcrumbSchema } from '../lib/schemaGenerator';
 
 // ── Solutions Page Schema (Service + ItemList) ─────────────────────────────
 const SOLUTIONS_SCHEMA = {
@@ -18,9 +19,9 @@ const SOLUTIONS_SCHEMA = {
         name: 'Packaging, Adhesives & Tapes Supply UAE',
         serviceType: 'Industrial Packaging Materials Supply',
         description: 'Wholesale B2B supply of hot melt adhesive, carton adhesive, BOPP packaging tape, double-sided tissue tape, PE foam tape, acrylic foam tape, masking tape, and aluminum foil tape for industrial and commercial customers in UAE and GCC.',
-        provider: { '@type': 'Organization', name: 'Al Zaydan International FZE', url: 'https://www.alzaydaninternational.com' },
+        provider: { '@type': 'Organization', name: 'Al Zaydan International FZE', url: 'https://alzaydaninternational.com/' },
         areaServed: 'AE',
-        url: 'https://www.alzaydaninternational.com/solutions#packaging',
+        url: 'https://alzaydaninternational.com/solutions/#packaging',
       },
     },
     {
@@ -31,9 +32,9 @@ const SOLUTIONS_SCHEMA = {
         name: 'Signage, Display & LED Solutions Supply UAE',
         serviceType: 'Signage Materials & LED Supply',
         description: 'B2B supply of acrylic sheets, ABS engraving sheets, PVC foam board, aluminum composite panels, polycarbonate sheets, LED signage modules, LED bars, and light box lighting for sign fabricators and commercial fit-out contractors.',
-        provider: { '@type': 'Organization', name: 'Al Zaydan International FZE', url: 'https://www.alzaydaninternational.com' },
+        provider: { '@type': 'Organization', name: 'Al Zaydan International FZE', url: 'https://alzaydaninternational.com/' },
         areaServed: 'AE',
-        url: 'https://www.alzaydaninternational.com/solutions#signage',
+        url: 'https://alzaydaninternational.com/solutions/#signage',
       },
     },
     {
@@ -44,9 +45,9 @@ const SOLUTIONS_SCHEMA = {
         name: 'Reflective, Safety & Industrial Materials Supply UAE',
         serviceType: 'Traffic Safety & Reflective Materials Supply',
         description: 'Wholesale supply of DOT, ECE, and SOLAS certified reflective sheeting, DOT-C2 and ECE-104 reflective tape, SOLAS tape, PTFE coated fiberglass fabric, PTFE mesh conveyor belts, and silicone coated fiberglass fabric for traffic, road safety, and industrial applications.',
-        provider: { '@type': 'Organization', name: 'Al Zaydan International FZE', url: 'https://www.alzaydaninternational.com' },
+        provider: { '@type': 'Organization', name: 'Al Zaydan International FZE', url: 'https://alzaydaninternational.com/' },
         areaServed: 'AE',
-        url: 'https://www.alzaydaninternational.com/solutions#safety',
+        url: 'https://alzaydaninternational.com/solutions/#safety',
       },
     },
     {
@@ -57,9 +58,9 @@ const SOLUTIONS_SCHEMA = {
         name: 'Printing Consumables, FMCG & Global Sourcing UAE',
         serviceType: 'Printing Consumables & B2B Procurement Support',
         description: 'B2B supply of thermal transfer ribbon, hot stamping foil, self-adhesive labels, thermal paper rolls, barcode printer consumables, barcode scanners, imported chocolates, FMCG wholesale, and global product sourcing and procurement support.',
-        provider: { '@type': 'Organization', name: 'Al Zaydan International FZE', url: 'https://www.alzaydaninternational.com' },
+        provider: { '@type': 'Organization', name: 'Al Zaydan International FZE', url: 'https://alzaydaninternational.com/' },
         areaServed: 'AE',
-        url: 'https://www.alzaydaninternational.com/solutions#printing',
+        url: 'https://alzaydaninternational.com/solutions/#printing',
       },
     },
   ],
@@ -241,12 +242,16 @@ function DivisionCard({ div, index }: { div: typeof DIVISIONS[0]; index: number 
 export default function SolutionsPage() {
   useSEO({
     title: 'Industrial Supply Divisions UAE | Al Zaydan International',
-    // 60 chars ↑
-    description: '4 B2B supply divisions: packaging & adhesives, LED signage, reflective safety materials, and printing consumables. UAE Free Zone supplier. Request a wholesale quote today.',
-    // 170 chars — needs trim: let\'s cut
-    canonical: 'https://www.alzaydaninternational.com/solutions',
-    ogImage: 'https://www.alzaydaninternational.com/images/og-banner.jpg',
-    schema: SOLUTIONS_SCHEMA,
+    description: 'Four B2B supply divisions: packaging & adhesives, LED signage, reflective safety materials, and printing consumables across the UAE & GCC.',
+    canonical: 'https://alzaydaninternational.com/solutions/',
+    ogImage: 'https://alzaydaninternational.com/images/og-banner.jpg',
+    schema: [
+      SOLUTIONS_SCHEMA,
+      generateBreadcrumbSchema([
+        { name: 'Home', url: '/' },
+        { name: 'Solutions', url: '/solutions/' },
+      ]),
+    ],
   });
 
   return (
@@ -366,7 +371,7 @@ export default function SolutionsPage() {
             Reach out to explore how our four divisions can support your procurement needs.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
-            <Link to="/industries" className="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-bold px-7 py-3.5 rounded-full transition-colors text-sm">
+            <Link to="/categories/" className="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-bold px-7 py-3.5 rounded-full transition-colors text-sm">
               Industries We Serve <ArrowRight className="w-4 h-4" />
             </Link>
             <a href="mailto:info@alzaydan.com" className="inline-flex items-center border border-slate-300 hover:border-slate-500 text-slate-700 font-bold px-7 py-3.5 rounded-full transition-colors text-sm">

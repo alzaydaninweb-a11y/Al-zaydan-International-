@@ -1,0 +1,76 @@
+{
+  "baseUrl": "https://alzaydaninternational.com",
+  "orgName": "Al Zaydan International FZE",
+  "homepageTitle": "Industrial & Traffic Safety Supplies UAE | Al Zaydan",
+  "homepageDescription": "Leading UAE B2B supplier of industrial supplies, traffic safety equipment, reflective materials, and packaging solutions in Dubai, Ajman, and across the GCC.",
+  "categories": [
+    "Packaging, Tapes & Adhesives",
+    "Road Safety, Traffic & Solar",
+    "Chocolates, Food & Beverages",
+    "Industrial Blades & Machine Components",
+    "Label Printers & Consumables",
+    "Perfume Bottles & Custom Packaging",
+    "Automotive Spare Parts",
+    "Home Improvement & Household Solutions",
+    "Printing, Filtration & Engraving",
+    "Mobile, Electronics & Data Accessories",
+    "Foodservice, Bakery & Kitchen Supplies",
+    "Signage, LED & Electrical"
+  ],
+  "legacyCategoryRedirects": {
+    "traffic-safety": "road-safety-traffic-solar",
+    "safety-gear": "road-safety-traffic-solar",
+    "reflectors-signage": "signage-led-electrical",
+    "industrial-tools": "industrial-blades-machine-components",
+    "road-studs": "road-safety-traffic-solar",
+    "printing-supplies": "printing-filtration-engraving",
+    "flexible-packaging-raw-materials": "packaging-tapes-adhesives",
+    "industrial-adhesive-tapes": "packaging-tapes-adhesives",
+    "industrial-sealants-adhesives": "packaging-tapes-adhesives",
+    "industrial-diamond-tools": "industrial-blades-machine-components",
+    "lights-lighting": "signage-led-electrical",
+    "home-improvement-solutions": "home-improvement-household-solutions",
+    "security-packaging-solutions": "packaging-tapes-adhesives",
+    "plastic-sheet-materials": "packaging-tapes-adhesives",
+    "barriers": "road-safety-traffic-solar",
+    "lighting-beacons": "signage-led-electrical",
+    "fire-safety": "road-safety-traffic-solar",
+    "bulk-offers": "packaging-tapes-adhesives",
+    "reflectors": "signage-led-electrical"
+  },
+  "oldToNewCategoryNames": {
+    "Traffic Safety": "Road Safety, Traffic & Solar",
+    "Safety Gear": "Road Safety, Traffic & Solar",
+    "Reflectors & Signage": "Signage, LED & Electrical",
+    "Industrial Tools": "Industrial Blades & Machine Components",
+    "Road Studs": "Road Safety, Traffic & Solar",
+    "Printing Supplies": "Printing, Filtration & Engraving",
+    "Flexible packaging raw materials": "Packaging, Tapes & Adhesives",
+    "Flexible Packaging Raw Materials": "Packaging, Tapes & Adhesives",
+    "Industrial Adhesive Tapes": "Packaging, Tapes & Adhesives",
+    "Industrial Sealants & Adhesives": "Packaging, Tapes & Adhesives",
+    "Industrial Diamond Tools": "Industrial Blades & Machine Components",
+    "Lights & Lighting": "Signage, LED & Electrical",
+    "Home Improvement Solutions": "Home Improvement & Household Solutions",
+    "Security Packaging Solutions": "Packaging, Tapes & Adhesives",
+    "Plastic Sheet Materials": "Packaging, Tapes & Adhesives"
+  },
+  "homepageFaqs": [
+    {
+      "question": "What is the minimum order quantity (MOQ) for bulk orders?",
+      "answer": "Minimum order quantities vary by product and category, starting from single cartons or units for stock items to pallet quantities for wholesale manufacturing runs. Check each product page for exact MOQ tiers or submit an RFQ for custom bulk pricing."
+    },
+    {
+      "question": "Do you deliver across all Emirates in the UAE and GCC?",
+      "answer": "Yes. From our Ajman Free Zone warehouse, we deliver across Dubai, Abu Dhabi, Sharjah, Ajman, Al Ain, Ras Al Khaimah, Fujairah, and Umm Al Quwain, with fast dispatch and export logistics across Saudi Arabia, Qatar, Oman, Kuwait, and Bahrain."
+    },
+    {
+      "question": "What payment methods and B2B credit terms do you accept?",
+      "answer": "We accept bank transfers (TT), corporate cheques, and approved trade credit accounts (including Net-30 terms for verified B2B procurement partners in the UAE)."
+    },
+    {
+      "question": "How quickly can I receive a formal wholesale quotation?",
+      "answer": "Submit your product list or Bill of Materials (BOM) via our Request for Quote (RFQ) page, email, or WhatsApp, and our sales team will send formal pricing, stock availability, and delivery lead times within 24 hours."
+    }
+  ]
+}

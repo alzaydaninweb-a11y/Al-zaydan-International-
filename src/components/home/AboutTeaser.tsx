@@ -41,7 +41,7 @@ export default function AboutTeaser() {
             </p>
 
             <Link
-              to="/about"
+              to="/about/"
               className="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold px-7 py-3.5 rounded-full transition-colors group"
             >
               Learn More About Us

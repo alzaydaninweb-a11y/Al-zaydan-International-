@@ -109,20 +109,21 @@ Customer Information:
 
   const productSchemaArray = useMemo(() => {
     if (!product) return undefined;
-    const url = `/product/${productSlug}`;
-    
-    // Create Breadcrumbs
+    const url = `/product/${productSlug}/`;
+
     const breadcrumbs = [
       { name: 'Home', url: '/' },
-      { name: product.category || 'Products', url: `/category/${categorySlug}` },
+      { name: product.category || 'Products', url: `/category/${categorySlug}/` },
       { name: product.name, url },
     ];
 
-    const schemas = [
+    const schemas: object[] = [
       generateOrganizationSchema(),
       generateBreadcrumbSchema(breadcrumbs),
-      generateProductSchema(product, url),
     ];
+
+    const productSchema = generateProductSchema(product, url);
+    if (productSchema) schemas.push(productSchema);
 
     if (product.faqs && product.faqs.length > 0) {
       const faqSchema = generateFaqSchema(product.faqs);
@@ -279,7 +280,7 @@ Customer Information:
   }
 
   if (slug === product.id) {
-    return <Navigate to={`/product/${productSlug}`} replace />;
+    return <Navigate to={`/product/${productSlug}/`} replace />;
   }
 
   return (
@@ -289,7 +290,7 @@ Customer Information:
         <div className="max-w-7xl mx-auto flex items-center gap-1.5 md:gap-2 min-w-0 overflow-hidden">
           <Link to="/" className="hover:text-amber-500 transition-colors shrink-0">Home</Link>
           <span className="text-slate-400">/</span>
-          <Link to={`/category/${categorySlug}`} className="hover:text-amber-500 transition-colors shrink-0 whitespace-nowrap">{product.category}</Link>
+          <Link to={`/category/${categorySlug}/`} className="hover:text-amber-500 transition-colors shrink-0 whitespace-nowrap">{product.category}</Link>
           <span className="text-slate-400">/</span>
           <span className="text-slate-900 truncate font-semibold">{product.name}</span>
         </div>

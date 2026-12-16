@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldCheck, ArrowRight, Phone, MessageCircle, CheckCircle, Star, Package, Truck } from 'lucide-react';
 import { useSEO } from '../lib/useSEO';
+import { generateBreadcrumbSchema } from '../lib/schemaGenerator';
 import { useStore } from '../context/StoreContext';
 import ProductListingGrid from '../components/home/ProductListingGrid';
 
@@ -27,9 +28,9 @@ const TRAFFIC_SAFETY_SCHEMA = {
   description: 'Wholesale B2B supply of traffic safety equipment in UAE — road cones, barriers, LED signs, chevron boards, channelisers and more. Bulk orders for GCC. Ajman Free Zone company.',
   provider: {
     '@type': 'Organization',
-    '@id': 'https://www.alzaydaninternational.com/#organization',
+    '@id': 'https://alzaydaninternational.com/#organization',
     name: 'Al Zaydan International FZE',
-    url: 'https://www.alzaydaninternational.com',
+    url: 'https://alzaydaninternational.com/',
   },
   areaServed: [
     { '@type': 'Country', name: 'United Arab Emirates' },
@@ -37,7 +38,7 @@ const TRAFFIC_SAFETY_SCHEMA = {
     { '@type': 'Country', name: 'Qatar' },
     { '@type': 'Country', name: 'Kuwait' },
   ],
-  url: 'https://www.alzaydaninternational.com/traffic-safety-equipment-uae',
+  url: 'https://alzaydaninternational.com/traffic-safety-equipment-uae/',
 };
 
 export default function TrafficSafetyPage() {
@@ -54,12 +55,20 @@ export default function TrafficSafetyPage() {
   useSEO({
     title: 'Traffic Safety Equipment Supplier UAE | Al Zaydan International',
     description: 'Leading supplier of traffic safety equipment in UAE. Cones, barriers, reflective signs, road delineators and more — wholesale B2B pricing from Ajman.',
-    ogImage: 'https://www.alzaydaninternational.com/images/og-banner.jpg',
-    schema: TRAFFIC_SAFETY_SCHEMA,
+    canonical: 'https://alzaydaninternational.com/traffic-safety-equipment-uae/',
+    ogImage: 'https://alzaydaninternational.com/images/og-banner.jpg',
+    schema: [
+      TRAFFIC_SAFETY_SCHEMA,
+      generateBreadcrumbSchema([
+        { name: 'Home', url: '/' },
+        { name: 'Solutions', url: '/solutions/' },
+        { name: 'Traffic Safety Equipment UAE', url: '/traffic-safety-equipment-uae/' },
+      ]),
+    ],
   });
 
   const relatedProducts = products.filter(p =>
-    ['Traffic Safety', 'Safety Gear', 'Barriers', 'Road Studs', 'Reflectors & Signage', 'Lighting & Beacons'].includes(p.category)
+    ['Road Safety, Traffic & Solar', 'Traffic Safety', 'Safety Gear', 'Barriers', 'Road Studs', 'Reflectors & Signage', 'Lighting & Beacons'].includes(p.category)
   );
 
   return (
@@ -90,10 +99,10 @@ export default function TrafficSafetyPage() {
             Al Zaydan International FZE supplies certified traffic safety equipment in bulk to B2B buyers across the UAE and GCC. Road cones, barriers, LED warning signs, chevron boards, and more — sourced from Ajman Free Zone.
           </p>
           <div className="flex flex-wrap gap-4">
-            <Link to="/rfq" className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-7 py-3.5 rounded-full transition-colors text-sm">
+            <Link to="/rfq/" className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-7 py-3.5 rounded-full transition-colors text-sm">
               Request a Quote <ArrowRight className="w-4 h-4" />
             </Link>
-            <Link to="/contact" className="inline-flex items-center gap-2 border border-white/30 hover:border-white/60 text-white font-bold px-7 py-3.5 rounded-full transition-colors text-sm">
+            <Link to="/contact/" className="inline-flex items-center gap-2 border border-white/30 hover:border-white/60 text-white font-bold px-7 py-3.5 rounded-full transition-colors text-sm">
               Contact Sales
             </Link>
           </div>
@@ -105,7 +114,7 @@ export default function TrafficSafetyPage() {
         <div className="max-w-7xl mx-auto flex items-center gap-2 text-sm text-slate-500">
           <Link to="/" className="hover:text-slate-900 transition-colors">Home</Link>
           <span>/</span>
-          <Link to="/solutions" className="hover:text-slate-900 transition-colors">Solutions</Link>
+          <Link to="/solutions/" className="hover:text-slate-900 transition-colors">Solutions</Link>
           <span>/</span>
           <span className="text-slate-900 font-semibold">Traffic Safety Equipment UAE</span>
         </div>
@@ -156,7 +165,7 @@ export default function TrafficSafetyPage() {
               Send us your product list — quantity, specifications, delivery location — and our sourcing team will respond with a competitive price within 24 hours.
             </p>
             <div className="space-y-3">
-              <Link to="/rfq" className="flex items-center justify-center gap-2 w-full bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold py-3.5 rounded-xl transition-colors text-sm">
+              <Link to="/rfq/" className="flex items-center justify-center gap-2 w-full bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold py-3.5 rounded-xl transition-colors text-sm">
                 <Package className="w-4 h-4" /> Submit RFQ Online
               </Link>
               <a href={waUrl} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 w-full bg-[#25D366] hover:bg-[#128C7E] text-white font-bold py-3.5 rounded-xl transition-colors text-sm">
@@ -177,7 +186,7 @@ export default function TrafficSafetyPage() {
             </div>
             <ProductListingGrid customProducts={relatedProducts} columns={6} />
             <div className="text-center mt-10">
-              <Link to="/category/traffic-safety" className="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-bold px-8 py-4 rounded-full transition-colors">
+              <Link to="/category/road-safety-traffic-solar/" className="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-bold px-8 py-4 rounded-full transition-colors">
                 View All Traffic Safety Products <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
@@ -205,10 +214,10 @@ export default function TrafficSafetyPage() {
             Al Zaydan International FZE — your trusted UAE-based B2B supplier for certified traffic safety products. Serving Dubai, Abu Dhabi, Sharjah, Ajman and across the GCC.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
-            <Link to="/rfq" className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-8 py-4 rounded-full transition-colors">
+            <Link to="/rfq/" className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-8 py-4 rounded-full transition-colors">
               Request a Quote <ArrowRight className="w-4 h-4" />
             </Link>
-            <Link to="/contact" className="inline-flex items-center border border-white/30 hover:border-white/60 text-white font-bold px-8 py-4 rounded-full transition-colors">
+            <Link to="/contact/" className="inline-flex items-center border border-white/30 hover:border-white/60 text-white font-bold px-8 py-4 rounded-full transition-colors">
               Contact Us
             </Link>
           </div>

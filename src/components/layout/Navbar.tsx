@@ -159,32 +159,32 @@ export default function Navbar() {
   const isActive = (to: string, label: string) => {
     if (to === '/') return pathname === '/';
     if (label === 'Products') return (pathname.startsWith('/search') || pathname.startsWith('/product')) && !search.includes('category=');
-    if (label === 'Categories') return search.includes('category=') || pathname.startsWith('/categories');
-    if (to === '/blog') return pathname.startsWith('/blog');
-    if (to === '/contact') return pathname === '/contact';
-    if (to === '/about') return pathname === '/about';
-    if (to === '/rfq') return pathname === '/rfq';
+    if (label === 'Categories') return search.includes('category=') || pathname.startsWith('/categories') || pathname.startsWith('/category');
+    if (to.startsWith('/blog')) return pathname.startsWith('/blog');
+    if (to.startsWith('/contact')) return pathname.startsWith('/contact');
+    if (to.startsWith('/about')) return pathname.startsWith('/about');
+    if (to.startsWith('/rfq')) return pathname.startsWith('/rfq');
     return pathname.startsWith(to);
   };
 
   const desktopNavLinks = [
     { label: 'Home', to: '/', dropdown: false, highlight: false },
-    { label: 'Products', to: '/search', dropdown: false, highlight: false },
-    { label: 'Categories', to: '/categories', dropdown: true, highlight: false },
-    { label: 'About Us', to: '/about', dropdown: false, highlight: false },
-    { label: 'Blogs', to: '/blog', dropdown: false, highlight: false },
-    { label: 'Contact', to: '/contact', dropdown: false, highlight: false },
-    { label: 'RFQ / Bulk Order', to: '/rfq', dropdown: false, highlight: true },
+    { label: 'Products', to: '/search/', dropdown: false, highlight: false },
+    { label: 'Categories', to: '/categories/', dropdown: true, highlight: false },
+    { label: 'About Us', to: '/about/', dropdown: false, highlight: false },
+    { label: 'Blogs', to: '/blog/', dropdown: false, highlight: false },
+    { label: 'Contact', to: '/contact/', dropdown: false, highlight: false },
+    { label: 'RFQ / Bulk Order', to: '/rfq/', dropdown: false, highlight: true },
   ];
 
   const mobileNavLinks = [
     { label: 'Home', to: '/', highlight: false },
-    { label: 'Products', to: '/search', highlight: false },
-    { label: 'Categories', to: '/categories', highlight: false },
-    { label: 'About', to: '/about', highlight: false },
-    { label: 'Blogs', to: '/blog', highlight: false },
-    { label: 'Contact', to: '/contact', highlight: false },
-    { label: 'RFQ / Bulk Order', to: '/rfq', highlight: true },
+    { label: 'Products', to: '/search/', highlight: false },
+    { label: 'Categories', to: '/categories/', highlight: false },
+    { label: 'About', to: '/about/', highlight: false },
+    { label: 'Blogs', to: '/blog/', highlight: false },
+    { label: 'Contact', to: '/contact/', highlight: false },
+    { label: 'RFQ / Bulk Order', to: '/rfq/', highlight: true },
   ];
 
   return (
@@ -236,7 +236,7 @@ export default function Navbar() {
                       return (
                         <Link
                           key={cat}
-                          to={`/category/${catSlug}`}
+                          to={`/category/${catSlug}/`}
                           className="flex items-center justify-between px-4 py-2 text-[13px] text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
                         >
                           <span className="truncate max-w-[180px]">{cat}</span>
@@ -245,7 +245,7 @@ export default function Navbar() {
                       );
                     })}
                     <Link
-                      to="/categories"
+                      to="/categories/"
                       className="flex items-center justify-between px-4 py-2 text-[12px] text-blue-600 font-bold hover:bg-blue-50 transition-colors border-t border-gray-100 mt-1"
                     >
                       <span>View All Categories</span>
@@ -279,7 +279,7 @@ export default function Navbar() {
             </div>
 
             {/* Quote list with badge */}
-            <Link to="/cart" title="Quote List" className="relative p-2 text-gray-700 hover:text-blue-600 hover:bg-gray-50 rounded-lg transition-colors">
+            <Link to="/cart/" title="Quote List" className="relative p-2 text-gray-700 hover:text-blue-600 hover:bg-gray-50 rounded-lg transition-colors">
               <ClipboardList className="w-5.5 h-5.5" />
               <span className="absolute top-0 right-0 bg-[#0052d9] text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
                 {cartCount}
@@ -324,7 +324,7 @@ export default function Navbar() {
               </div>
             </div>
 
-            <Link to="/cart" title="Quote List" className="relative p-2 text-gray-700 hover:text-blue-600 transition-colors">
+            <Link to="/cart/" title="Quote List" className="relative p-2 text-gray-700 hover:text-blue-600 transition-colors">
               <ClipboardList className="w-5.5 h-5.5" />
               <span className="absolute top-0.5 right-0.5 bg-[#0052d9] text-white text-[8px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
                 {cartCount}
@@ -353,10 +353,10 @@ export default function Navbar() {
               <div className="px-2 space-y-0.5">
                 {([
                   { label: 'Home', to: '/' },
-                  { label: 'Products', to: '/search' },
-                  { label: 'About Us', to: '/about' },
-                  { label: 'Blogs', to: '/blog' },
-                  { label: 'Contact', to: '/contact' },
+                  { label: 'Products', to: '/search/' },
+                  { label: 'About Us', to: '/about/' },
+                  { label: 'Blogs', to: '/blog/' },
+                  { label: 'Contact', to: '/contact/' },
                 ] as { label: string; to: string }[]).map(item => (
                   <Link
                     key={item.label}
@@ -381,7 +381,7 @@ export default function Navbar() {
                   return (
                     <Link
                       key={cat}
-                      to={`/category/${catSlug}`}
+                      to={`/category/${catSlug}/`}
                       onClick={() => setIsMobileMenuOpen(false)}
                       className="flex items-center justify-between px-3 py-2 rounded-md text-[13px] font-medium text-gray-700 hover:bg-gray-50"
                     >
@@ -391,7 +391,7 @@ export default function Navbar() {
                   );
                 })}
                 <Link
-                  to="/categories"
+                  to="/categories/"
                   onClick={() => setIsMobileMenuOpen(false)}
                   className="flex items-center justify-center gap-2 mt-2 px-3 py-2 rounded-md text-[13px] font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 transition-colors"
                 >

@@ -18,25 +18,25 @@ import SmartSearchDropdown, {
 import ProcurementSupport from '../components/home/ProcurementSupport';
 import { useSEO } from '../lib/useSEO';
 import { getHeroBadgeClasses } from '../lib/badgeUtils';
+import seoCatalogConfig from '../data/seoCatalogConfig.json';
+import { generateBreadcrumbSchema, generateFaqSchema } from '../lib/schemaGenerator';
 
-const HOME_SCHEMA = {
-  '@context': 'https://schema.org',
-  '@graph': [
-
-    // ── 1. Organization + LocalBusiness ──────────────────────────────────────
+function buildHomeSchema(sameAsUrls: string[]) {
+  const faqSchema = generateFaqSchema(seoCatalogConfig.homepageFaqs);
+  const graph: object[] = [
     {
       '@type': ['Organization', 'LocalBusiness'],
-      '@id': 'https://www.alzaydaninternational.com/#organization',
+      '@id': 'https://alzaydaninternational.com/#organization',
       name: 'Al Zaydan International FZE',
       alternateName: 'Al Zaydan International',
-      url: 'https://www.alzaydaninternational.com',
+      url: 'https://alzaydaninternational.com/',
       logo: {
         '@type': 'ImageObject',
-        url: 'https://www.alzaydaninternational.com/android-chrome-512x512.png',
+        url: 'https://alzaydaninternational.com/android-chrome-512x512.png',
         width: 512,
         height: 512,
       },
-      image: 'https://www.alzaydaninternational.com/android-chrome-512x512.png',
+      image: 'https://alzaydaninternational.com/android-chrome-512x512.png',
       description: 'UAE-based B2B industrial materials sourcing, trading, and distribution company specialising in traffic safety equipment, road safety products, packaging materials, industrial tools, and construction supplies across the GCC.',
       telephone: '+971-55-155-1329',
       email: 'info@alzaydanintl.com',
@@ -62,7 +62,7 @@ const HOME_SCHEMA = {
       ],
       priceRange: '$$',
       currenciesAccepted: 'AED, USD',
-      paymentAccepted: 'Bank Transfer, Credit Card',
+      paymentAccepted: 'Bank Transfer, Credit Card, Net-30 Trade Account',
       areaServed: [
         { '@type': 'Country', name: 'United Arab Emirates' },
         { '@type': 'Country', name: 'Saudi Arabia' },
@@ -71,30 +71,6 @@ const HOME_SCHEMA = {
         { '@type': 'Country', name: 'Bahrain' },
         { '@type': 'Country', name: 'Oman' },
       ],
-      knowsAbout: [
-        'Traffic Safety Equipment',
-        'Road Safety Products',
-        'Reflective Sheeting',
-        'Packaging Materials',
-        'Industrial Tools',
-        'Construction Supplies',
-        'B2B Industrial Sourcing',
-        'LED Signage Solutions',
-        'Adhesive Tapes',
-        'PTFE Coated Materials',
-      ],
-      hasOfferCatalog: {
-        '@type': 'OfferCatalog',
-        name: 'B2B Industrial Materials Catalog',
-        itemListElement: [
-          { '@type': 'Offer', itemOffered: { '@type': 'Product', name: 'Traffic Safety Equipment' } },
-          { '@type': 'Offer', itemOffered: { '@type': 'Product', name: 'Reflective Sheeting' } },
-          { '@type': 'Offer', itemOffered: { '@type': 'Product', name: 'Packaging Materials & Adhesive Tapes' } },
-          { '@type': 'Offer', itemOffered: { '@type': 'Product', name: 'LED Signage Solutions' } },
-          { '@type': 'Offer', itemOffered: { '@type': 'Product', name: 'PTFE Coated Industrial Fabrics' } },
-          { '@type': 'Offer', itemOffered: { '@type': 'Product', name: 'Printing Consumables' } },
-        ],
-      },
       contactPoint: [
         {
           '@type': 'ContactPoint',
@@ -104,79 +80,42 @@ const HOME_SCHEMA = {
           availableLanguage: ['English', 'Arabic'],
         },
       ],
-      sameAs: [
-        'https://www.linkedin.com/company/alzaydan-international',
-      ],
+      sameAs: sameAsUrls.length > 0
+        ? sameAsUrls
+        : ['https://www.linkedin.com/company/alzaydan-international'],
     },
-
-    // ── 2. WebSite with Sitelinks Searchbox ──────────────────────────────────
     {
       '@type': 'WebSite',
-      '@id': 'https://www.alzaydaninternational.com/#website',
-      url: 'https://www.alzaydaninternational.com',
+      '@id': 'https://alzaydaninternational.com/#website',
+      url: 'https://alzaydaninternational.com/',
       name: 'Al Zaydan International',
       description: 'UAE B2B Industrial Materials Sourcing & Distribution',
-      publisher: { '@id': 'https://www.alzaydaninternational.com/#organization' },
+      publisher: { '@id': 'https://alzaydaninternational.com/#organization' },
       potentialAction: {
         '@type': 'SearchAction',
         target: {
           '@type': 'EntryPoint',
-          urlTemplate: 'https://www.alzaydaninternational.com/search?q={search_term_string}',
+          urlTemplate: 'https://alzaydaninternational.com/search/?q={search_term_string}',
         },
         'query-input': 'required name=search_term_string',
       },
     },
+    generateBreadcrumbSchema([{ name: 'Home', url: '/' }]),
+  ];
 
-    // ── 3. FAQPage ────────────────────────────────────────────────────────────
-    {
+  if (faqSchema) {
+    graph.push({
       '@type': 'FAQPage',
-      '@id': 'https://www.alzaydaninternational.com/#faq',
-      mainEntity: [
-        {
-          '@type': 'Question',
-          name: 'Where can I buy traffic safety equipment in UAE?',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: 'Al Zaydan International FZE supplies traffic safety equipment across the UAE from our Ajman Free Zone facility. We serve B2B clients in Dubai, Abu Dhabi, Sharjah, Ajman, and across the GCC. Contact us for bulk pricing and delivery.',
-          },
-        },
-        {
-          '@type': 'Question',
-          name: 'Do you supply road safety products in bulk to GCC countries?',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: 'Yes. We are a B2B wholesale supplier of road safety products, reflective sheeting (DOT, ECE, SOLAS certified), and industrial materials for bulk orders across UAE, Saudi Arabia, Qatar, Kuwait, Oman, and Bahrain. Request a quote via our RFQ form.',
-          },
-        },
-        {
-          '@type': 'Question',
-          name: 'What is the minimum order quantity (MOQ) for industrial supplies?',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: 'Minimum order quantities vary by product category. We cater to B2B procurement at all scales. Submit a Request for Quote (RFQ) on our website and our sales team will respond with a tailored quote within 24 hours.',
-          },
-        },
-        {
-          '@type': 'Question',
-          name: 'What types of reflective sheeting do you supply?',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: 'We supply Diamond Grade, High Intensity Prismatic, Type II reflective sheeting, DOT-C2 reflective tape, ECE-104 reflective tape, SOLAS reflective tape, and rear reflective marking plates — all meeting international road safety standards.',
-          },
-        },
-        {
-          '@type': 'Question',
-          name: 'Do you offer packaging materials and adhesive tape supply in UAE?',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: 'Yes. Al Zaydan International supplies a full range of industrial packaging materials including hot melt adhesive, BOPP packaging tape, double-sided tissue tape, PE foam tape, acrylic foam tape, masking tape, and aluminum foil tape for B2B customers across the UAE and GCC.',
-          },
-        },
-      ],
-    },
+      '@id': 'https://alzaydaninternational.com/#faq',
+      mainEntity: faqSchema.mainEntity,
+    });
+  }
 
-  ],
-};
+  return {
+    '@context': 'https://schema.org',
+    '@graph': graph,
+  };
+}
 
 
 
@@ -189,7 +128,7 @@ const DEFAULT_HERO_SLIDES = [
     title2: 'Reliable Suppliers.',
     title3: 'Endless Opportunities.',
     sub: 'Source quality materials from verified suppliers worldwide and grow your business with confidence.',
-    cta1Label: 'Start Sourcing', cta1To: '/search',
+    cta1Label: 'Start Sourcing', cta1To: '/search/',
   },
   {
     id: '2',
@@ -198,8 +137,8 @@ const DEFAULT_HERO_SLIDES = [
     title2: 'Safety Equipment.',
     title3: 'Delivered Fast.',
     sub: 'Premium safety gear and industrial tools sourced from certified suppliers across the UAE and beyond.',
-    cta1Label: 'Browse Products', cta1To: '/search',
-    cta2Label: 'Request Quote', cta2To: '/rfq',
+    cta1Label: 'Browse Products', cta1To: '/search/',
+    cta2Label: 'Request Quote', cta2To: '/rfq/',
   },
   {
     id: '3',
@@ -208,8 +147,8 @@ const DEFAULT_HERO_SLIDES = [
     title2: 'Bulk Supply.',
     title3: 'Custom Solutions.',
     sub: 'Get wholesale quotes on packaging materials, adhesive tapes, and industrial supplies in bulk.',
-    cta1Label: 'Start Sourcing', cta1To: '/search',
-    cta2Label: 'Request Quote', cta2To: '/rfq',
+    cta1Label: 'Start Sourcing', cta1To: '/search/',
+    cta2Label: 'Request Quote', cta2To: '/rfq/',
   },
 ];
 
@@ -320,20 +259,31 @@ export default function Home() {
     e.preventDefault();
     if (heroSearchQuery.trim()) {
       saveRecentSearch(heroSearchQuery.trim());
-      navigate(`/search?q=${encodeURIComponent(heroSearchQuery.trim())}`);
+      navigate(`/search/?q=${encodeURIComponent(heroSearchQuery.trim())}`);
       setShowHeroDropdown(false);
     } else {
-      navigate('/search');
+      navigate('/search/');
     }
   };
 
+  const homeSchema = useMemo(() => {
+    const sameAsUrls = [
+      settings?.instagramUrl,
+      settings?.facebookUrl,
+      settings?.linkedinUrl,
+      settings?.youtubeUrl,
+      settings?.xUrl,
+    ].filter((u): u is string => Boolean(u && u.trim()));
+    return buildHomeSchema(sameAsUrls);
+  }, [settings?.instagramUrl, settings?.facebookUrl, settings?.linkedinUrl, settings?.youtubeUrl, settings?.xUrl]);
+
   useSEO({
-    title: 'Industrial Supplies, Traffic Safety & Reflective Materials Supplier UAE | Al Zaydan International',
-    description: 'Leading UAE B2B supplier of industrial supplies, traffic safety equipment, reflective materials, and packaging solutions in Dubai, Ajman, and across the GCC.',
-    canonical: 'https://www.alzaydaninternational.com/',
-    ogImage: 'https://www.alzaydaninternational.com/images/og-banner.jpg',
+    title: seoCatalogConfig.homepageTitle,
+    description: seoCatalogConfig.homepageDescription,
+    canonical: 'https://alzaydaninternational.com/',
+    ogImage: 'https://alzaydaninternational.com/images/og-banner.jpg',
     ogType: 'website',
-    schema: HOME_SCHEMA,
+    schema: homeSchema,
   });
 
   const activeCategories = useMemo(() => {
@@ -551,7 +501,7 @@ export default function Home() {
       priceTable: prod.priceTable,
       priceTiers: prod.priceTiers,
       specs: prod.specs && prod.specs.length > 0 ? prod.specs.slice(0, 2) : [prod.category].filter(Boolean),
-      linkUrl: `/product/${(prod as any).slug || generateSlug(prod.name) || prod.id}`,
+      linkUrl: `/product/${(prod as any).slug || generateSlug(prod.name) || prod.id}/`,
     };
   };
 
@@ -957,14 +907,14 @@ export default function Home() {
                     onSelectText={(text) => {
                       setHeroSearchQuery(text);
                       saveRecentSearch(text);
-                      navigate(`/search?q=${encodeURIComponent(text)}`);
+                      navigate(`/search/?q=${encodeURIComponent(text)}`);
                       setShowHeroDropdown(false);
                     }}
                     onSelectProduct={(productId) => {
                       setShowHeroDropdown(false);
                       const prod = products.find(p => p.id === productId);
                       const targetSlug = prod ? (prod.slug || generateSlug(prod.name) || prod.id) : productId;
-                      navigate(`/product/${targetSlug}`);
+                      navigate(`/product/${targetSlug}/`);
                     }}
                     onClose={() => setShowHeroDropdown(false)}
                     onRecentRemove={(text) => {
@@ -993,7 +943,7 @@ export default function Home() {
                         return (
                           <Link
                             key={`${catName}-${idx}`}
-                            to={`/category/${catSlug}`}
+                            to={`/category/${catSlug}/`}
                             className="inline-flex items-center gap-1.5 bg-white/90 hover:bg-white text-slate-700 hover:text-blue-600 px-3.5 py-1.5 rounded-full text-xs font-semibold border border-slate-200/80 shadow-2xs transition-all hover:scale-105 shrink-0 whitespace-nowrap cursor-pointer"
                           >
                             <span>{catName}</span>
@@ -1118,7 +1068,7 @@ export default function Home() {
             <h2 className="text-[18px] sm:text-[20px] font-bold text-gray-900">Popular Categories</h2>
             <div className="flex items-center gap-4">
               <Link
-                to="/search"
+                to="/search/"
                 className="flex items-center gap-1 text-[13px] text-blue-600 font-bold hover:text-blue-700 transition-colors"
               >
                 <span>View all categories</span>
@@ -1166,7 +1116,7 @@ export default function Home() {
                   return (
                     <Link
                       key={catName}
-                      to={`/category/${categoryDetails?.[catName]?.slug || generateSlug(catName)}`}
+                      to={`/category/${categoryDetails?.[catName]?.slug || generateSlug(catName)}/`}
                       className="group flex flex-col focus:outline-none w-[42%] sm:w-[22%] lg:w-[11.6%] min-w-[140px] sm:min-w-[160px] flex-shrink-0 snap-start"
                     >
                       {/* Top Box: aspect-square keeps all boxes mathematically the same size, image covers entire box */}
@@ -1311,7 +1261,7 @@ export default function Home() {
                 </div>
                 <div className="flex items-center gap-4">
                   <Link
-                    to="/search"
+                    to="/search/"
                     className="flex items-center gap-1 text-[13px] text-blue-600 font-bold hover:text-blue-700 transition-colors"
                   >
                     <span>View All</span>
@@ -1397,14 +1347,14 @@ onMouseLeave={() => setIsFeaturedPaused(false)}
                 <div className="space-y-3">
                   <h3 className="text-[15px] font-bold text-gray-900">Traffic Safety Equipment UAE</h3>
                   <p>
-                    We provide a comprehensive inventory of high-durability road safety assets. We source certified <Link to="/product/traffic-cone" className="text-blue-600 hover:underline">traffic cones</Link>, heavy-duty rubber speed humps, flexible delineators, solar road studs, and barricades. All of our <Link to="/category/traffic-safety" className="text-blue-600 font-semibold hover:underline">traffic safety equipment</Link> meets strict municipal specifications for roads and work zones across the GCC.
+                    We provide a comprehensive inventory of high-durability road safety assets. We source traffic cones, heavy-duty rubber speed humps, flexible delineators, solar road studs, and barricades. All of our <Link to="/category/road-safety-traffic-solar/" className="text-blue-600 font-semibold hover:underline">road safety and traffic equipment</Link> meets strict municipal specifications for roads and work zones across the GCC.
                   </p>
                 </div>
 
                 <div className="space-y-3">
-                  <h3 className="text-[15px] font-bold text-gray-900">Reflective Sheeting &amp; Tape UAE</h3>
+                  <h3 className="text-[15px] font-bold text-gray-900">Reflective Sheeting &amp; Signage UAE</h3>
                   <p>
-                    We distribute premium retroreflective films for traffic signage and vehicle conspicuity. Our catalog features microprismatic technologies including Diamond Grade sheeting, High Intensity Prismatic (HIP) sheets, and vehicle marking tapes. We stock certified vehicle conspicuity truck tapes (ECE-104), marine-approved <Link to="/product/solas-grade-reflective-tape" className="text-blue-600 hover:underline">SOLAS reflective tape</Link>, and utility <Link to="/product/warning-tape" className="text-blue-600 hover:underline">warning tapes</Link> to satisfy top safety compliance checks.
+                    We distribute premium retroreflective films, traffic signage, and <Link to="/category/signage-led-electrical/" className="text-blue-600 font-semibold hover:underline">LED signage &amp; electrical solutions</Link>. Our catalog features microprismatic Diamond Grade sheeting, High Intensity Prismatic (HIP) sheets, vehicle conspicuity truck tapes (ECE-104), and marine-approved SOLAS reflective tape to satisfy top safety compliance checks.
                   </p>
                 </div>
               </div>
@@ -1413,64 +1363,52 @@ onMouseLeave={() => setIsFeaturedPaused(false)}
                 <div className="space-y-3">
                   <h3 className="text-[15px] font-bold text-gray-900">Packaging Materials Supplier UAE</h3>
                   <p>
-                    To optimize industrial packaging and warehouse logistics, Al Zaydan is a reliable <Link to="/category/flexible-packaging-raw-materials" className="text-blue-600 font-semibold hover:underline">packaging materials supplier UAE</Link>. We supply hot melt adhesives, heavy-duty BOPP packing tapes, double-sided tissue tapes, crepe masking tapes, and specialized hazard prevention <Link to="/product/anti-slip-tape" className="text-blue-600 hover:underline">anti-slip tape</Link>.
+                    To optimize industrial packaging and warehouse logistics, Al Zaydan is a reliable <Link to="/category/packaging-tapes-adhesives/" className="text-blue-600 font-semibold hover:underline">packaging materials &amp; adhesive tapes supplier UAE</Link>. We supply hot melt adhesives, heavy-duty BOPP packing tapes, double-sided tissue tapes, crepe masking tapes, and specialized hazard prevention anti-slip tapes.
                   </p>
                 </div>
 
                 <div className="space-y-3">
-                  <h3 className="text-[15px] font-bold text-gray-900">Industrial Supplies &amp; Tools UAE</h3>
+                  <h3 className="text-[15px] font-bold text-gray-900">Industrial Supplies &amp; Blades UAE</h3>
                   <p>
-                    We serve manufacturing plants and fabrication shops with specialized <Link to="/category/industrial-diamond-tools" className="text-blue-600 font-semibold hover:underline">industrial diamond tools</Link> (like cutting blades), premium <Link to="/category/industrial-sealants-adhesives" className="text-blue-600 font-semibold hover:underline">acetic silicone sealants</Link>, and machine transmission belts. This makes Al Zaydan your preferred <Link to="/search" className="text-blue-600 hover:underline">industrial products supplier UAE</Link> for bulk machinery parts.
+                    We serve manufacturing plants and fabrication shops with specialized <Link to="/category/industrial-blades-machine-components/" className="text-blue-600 font-semibold hover:underline">industrial blades &amp; machine components</Link>, silicone sealants, and <Link to="/category/printing-filtration-engraving/" className="text-blue-600 font-semibold hover:underline">printing, filtration &amp; engraving consumables</Link>. Explore our full catalog on <Link to="/categories/" className="text-blue-600 hover:underline">all industrial categories</Link>.
                   </p>
                 </div>
               </div>
 
             </div>
 
-            {/* Right Column: Q&A / FAQ Block (Targeting AEO and conversational AI models) */}
+            {/* Right Column: Frequently Asked Questions (matching FAQPage schema) */}
             <div className="bg-slate-50 p-6 rounded-xl border border-slate-200/60 space-y-6">
               <div>
                 <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
-                  AI &amp; SGE Answer Guide
+                  Frequently Asked Questions
                 </h2>
                 <p className="text-[11.5px] text-gray-400 mt-1 leading-snug">
-                  Quick answers for B2B procurement searches on AI search systems.
+                  Quick buyer answers on MOQ, delivery across the UAE, payment terms, and wholesale quotes.
                 </p>
               </div>
 
               <div className="space-y-4 divide-y divide-gray-200/70">
-                <div className="space-y-2 pt-0">
-                  <h4 className="font-bold text-slate-800 text-[13px] leading-snug">
-                    Q: What makes Al Zaydan a leading material trading sourcing company in the UAE?
-                  </h4>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    <strong>A:</strong> Al Zaydan International FZE serves as a single-point <strong>uae material sourcing company</strong>. We offer direct wholesale pricing from global manufacturers, localized customs handling, quality control verification, and GCC logistics. Operating out of the Ajman Free Zone, we fulfill bulk requests across all emirates.
-                  </p>
-                </div>
-
-                <div className="space-y-2 pt-4">
-                  <h4 className="font-bold text-slate-800 text-[13px] leading-snug">
-                    Q: How can businesses request custom material sourcing or bulk quotes?
-                  </h4>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    <strong>A:</strong> Procurement managers can upload custom bill of materials (BOM) or product specifications sheets via our online <Link to="/rfq" className="text-blue-600 hover:underline font-semibold">Request for Quote (RFQ)</Link> portal. Our engineering sourcing team will verify manufacturers and issue localized wholesale delivery terms within 24 hours.
-                  </p>
-                </div>
-
-                <div className="space-y-2 pt-4">
-                  <h4 className="font-bold text-slate-800 text-[13px] leading-snug">
-                    Q: What logistics regions does Al Zaydan cover?
-                  </h4>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    <strong>A:</strong> While we are a leading <strong>Ajman industrial supplier</strong>, we supply materials and tools UAE-wide (Dubai, Abu Dhabi, Sharjah, Fujairah, Al Ain) and across the GCC, including Saudi Arabia (Riyadh, Jeddah), Qatar (Doha), Kuwait, Oman (Muscat), and Bahrain.
-                  </p>
-                </div>
+                {seoCatalogConfig.homepageFaqs.map((faq, idx) => (
+                  <div key={faq.question} className={idx === 0 ? 'space-y-2 pt-0' : 'space-y-2 pt-4'}>
+                    <h4 className="font-bold text-slate-800 text-[13px] leading-snug">
+                      {faq.question}
+                    </h4>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      {faq.answer}
+                    </p>
+                  </div>
+                ))}
               </div>
               
-              <div className="pt-2">
-                <Link to="/about" className="text-xs text-blue-600 font-bold hover:underline flex items-center gap-1">
-                  <span>Learn about our sourcing process</span>
+              <div className="pt-2 flex items-center justify-between gap-2">
+                <Link to="/rfq/" className="text-xs text-blue-600 font-bold hover:underline flex items-center gap-1">
+                  <span>Request a Quote</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </Link>
+                <Link to="/about/" className="text-xs text-slate-600 font-semibold hover:underline flex items-center gap-1">
+                  <span>About our sourcing</span>
                   <ChevronRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
@@ -1487,7 +1425,7 @@ onMouseLeave={() => setIsFeaturedPaused(false)}
                 Connect with Al Zaydan International. Whether you are standardizing site safety gear, procuring reflective sign sheeting, or stocking packaging supplies, we coordinate with certified plants to offer direct pricing.
               </p>
             </div>
-            <Link to="/rfq" className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-sm shrink-0 text-center transition-colors">
+            <Link to="/rfq/" className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-sm shrink-0 text-center transition-colors">
               Submit Sourcing Request
             </Link>
           </div>

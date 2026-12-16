@@ -24,7 +24,7 @@ export default function PromoBannerStrip() {
           {PROMO_BANNERS.map(banner => (
             <Link
               key={banner.id}
-              to="/contact"
+              to="/contact/"
               className="flex items-center gap-4 rounded-xl px-4 py-3 group transition-all hover:opacity-90 active:scale-[0.98]"
               style={{ backgroundColor: banner.color }}
             >

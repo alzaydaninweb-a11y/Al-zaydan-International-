@@ -166,7 +166,7 @@ export const handler = async (event) => {
 
     // 5. Append Row to Sheet Tab
     const targetSheetName = sanitizeSheetName(category);
-    const productUrl = slug ? `https://www.alzaydaninternational.com/product/${slug}` : '';
+    const productUrl = slug ? `https://alzaydaninternational.com/product/${slug}/` : '';
 
     let priceColVal = 0;
     let mrpColVal = 0;

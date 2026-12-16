@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Package, ArrowRight, MessageCircle, CheckCircle, Truck } from 'lucide-react';
 import { useSEO } from '../lib/useSEO';
+import { generateBreadcrumbSchema } from '../lib/schemaGenerator';
 import { useStore } from '../context/StoreContext';
 import ProductListingGrid from '../components/home/ProductListingGrid';
 
@@ -20,16 +21,16 @@ const PACKAGING_SCHEMA = {
   description: 'Industrial packaging materials in UAE. Bulk B2B orders for GCC — hot melt adhesive, BOPP tape, foam tapes & more. Ajman Free Zone.',
   provider: {
     '@type': 'Organization',
-    '@id': 'https://www.alzaydaninternational.com/#organization',
+    '@id': 'https://alzaydaninternational.com/#organization',
     name: 'Al Zaydan International FZE',
-    url: 'https://www.alzaydaninternational.com',
+    url: 'https://alzaydaninternational.com/',
   },
   areaServed: [
     { '@type': 'Country', name: 'United Arab Emirates' },
     { '@type': 'Country', name: 'Saudi Arabia' },
     { '@type': 'Country', name: 'Qatar' },
   ],
-  url: 'https://www.alzaydaninternational.com/packaging-materials-supplier-uae',
+  url: 'https://alzaydaninternational.com/packaging-materials-supplier-uae/',
 };
 
 export default function PackagingMaterialsPage() {
@@ -46,8 +47,16 @@ export default function PackagingMaterialsPage() {
   useSEO({
     title: 'Packaging Materials Supplier UAE | Bulk B2B — Al Zaydan',
     description: 'Bulk packaging materials supplier in UAE. Stretch film, strapping, tape, bubble wrap and industrial packaging solutions from Al Zaydan International, Ajman.',
-    ogImage: 'https://www.alzaydaninternational.com/images/og-banner.jpg',
-    schema: PACKAGING_SCHEMA,
+    canonical: 'https://alzaydaninternational.com/packaging-materials-supplier-uae/',
+    ogImage: 'https://alzaydaninternational.com/images/og-banner.jpg',
+    schema: [
+      PACKAGING_SCHEMA,
+      generateBreadcrumbSchema([
+        { name: 'Home', url: '/' },
+        { name: 'Solutions', url: '/solutions/' },
+        { name: 'Packaging Materials UAE', url: '/packaging-materials-supplier-uae/' },
+      ]),
+    ],
   });
 
   const relatedProducts = products.filter(p => {
@@ -78,10 +87,10 @@ export default function PackagingMaterialsPage() {
             Al Zaydan International FZE supplies industrial packaging materials and adhesive solutions in bulk to manufacturers, logistics companies, and B2B buyers across UAE and GCC — from Ajman Free Zone.
           </p>
           <div className="flex flex-wrap gap-4">
-            <Link to="/rfq" className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-7 py-3.5 rounded-full transition-colors text-sm">
+            <Link to="/rfq/" className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-7 py-3.5 rounded-full transition-colors text-sm">
               Request a Bulk Quote <ArrowRight className="w-4 h-4" />
             </Link>
-            <Link to="/contact" className="inline-flex items-center gap-2 border border-white/30 hover:border-white/60 text-white font-bold px-7 py-3.5 rounded-full transition-colors text-sm">
+            <Link to="/contact/" className="inline-flex items-center gap-2 border border-white/30 hover:border-white/60 text-white font-bold px-7 py-3.5 rounded-full transition-colors text-sm">
               Contact Sales
             </Link>
           </div>
@@ -91,7 +100,7 @@ export default function PackagingMaterialsPage() {
       <nav className="bg-slate-50 border-b border-slate-100 py-3 px-4 md:px-6">
         <div className="max-w-7xl mx-auto flex items-center gap-2 text-sm text-slate-500">
           <Link to="/" className="hover:text-slate-900">Home</Link><span>/</span>
-          <Link to="/solutions" className="hover:text-slate-900">Solutions</Link><span>/</span>
+          <Link to="/solutions/" className="hover:text-slate-900">Solutions</Link><span>/</span>
           <span className="text-slate-900 font-semibold">Packaging Materials UAE</span>
         </div>
       </nav>
@@ -126,7 +135,7 @@ export default function PackagingMaterialsPage() {
             </div>
             <p className="text-slate-400 text-sm leading-relaxed mb-6">Submit your product list and quantity. Our team will source the right materials and provide competitive B2B pricing within 24 hours.</p>
             <div className="space-y-3">
-              <Link to="/rfq" className="flex items-center justify-center gap-2 w-full bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold py-3.5 rounded-xl transition-colors text-sm">
+              <Link to="/rfq/" className="flex items-center justify-center gap-2 w-full bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold py-3.5 rounded-xl transition-colors text-sm">
                 <Package className="w-4 h-4" /> Submit RFQ Online
               </Link>
               <a href={waUrl} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 w-full bg-[#25D366] hover:bg-[#128C7E] text-white font-bold py-3.5 rounded-xl transition-colors text-sm">
@@ -154,10 +163,10 @@ export default function PackagingMaterialsPage() {
           <h2 className="text-3xl font-extrabold text-white mb-4">Need Packaging Materials for Your Business?</h2>
           <p className="text-slate-400 mb-8 leading-relaxed">Bulk packaging materials for manufacturers, logistics companies, and distributors across UAE and GCC. Fast delivery from Ajman Free Zone.</p>
           <div className="flex flex-wrap justify-center gap-4">
-            <Link to="/rfq" className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-8 py-4 rounded-full transition-colors">
+            <Link to="/rfq/" className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-8 py-4 rounded-full transition-colors">
               Request a Quote <ArrowRight className="w-4 h-4" />
             </Link>
-            <Link to="/solutions#packaging" className="inline-flex items-center border border-white/30 hover:border-white/60 text-white font-bold px-8 py-4 rounded-full transition-colors">
+            <Link to="/solutions/#packaging" className="inline-flex items-center border border-white/30 hover:border-white/60 text-white font-bold px-8 py-4 rounded-full transition-colors">
               View Division Details
             </Link>
           </div>

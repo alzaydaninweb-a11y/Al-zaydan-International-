@@ -21,7 +21,7 @@ export default function QuickSearchPills() {
   const navigate = useNavigate();
 
   const handleClick = (query: string) => {
-    navigate(`/search?q=${encodeURIComponent(query)}`);
+    navigate(`/search/?q=${encodeURIComponent(query)}`);
   };
 
   return (

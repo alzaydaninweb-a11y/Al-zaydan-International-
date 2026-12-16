@@ -8,6 +8,7 @@ import WhatsAppIcon from '../components/icons/WhatsAppIcon';
 import { uploadToR2 } from '../lib/cloudflareR2';
 import { sendEmail } from '../lib/emailService';
 import { useSEO } from '../lib/useSEO';
+import { generateBreadcrumbSchema } from '../lib/schemaGenerator';
 
 interface SimpleRFQForm {
   productList: string;
@@ -31,7 +32,12 @@ export default function RFQPage() {
   useSEO({
     title: 'Request a Bulk Quote | Al Zaydan International UAE',
     description: 'Submit a Request for Quotation to Al Zaydan International. Get competitive wholesale pricing on traffic safety, packaging & industrial supplies in the UAE.',
-    ogImage: 'https://www.alzaydaninternational.com/images/og-banner.jpg',
+    canonical: 'https://alzaydaninternational.com/rfq/',
+    ogImage: 'https://alzaydaninternational.com/images/og-banner.jpg',
+    schema: generateBreadcrumbSchema([
+      { name: 'Home', url: '/' },
+      { name: 'Request for Quote', url: '/rfq/' },
+    ]),
   });
 
   const [form, setForm]         = useState<SimpleRFQForm>(EMPTY);

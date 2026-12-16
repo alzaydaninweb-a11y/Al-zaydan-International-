@@ -41,7 +41,7 @@ export default function Layout() {
         </Link>
 
         <Link
-          to="/categories"
+          to="/categories/"
           className={`flex flex-col items-center gap-0.5 text-center ${currentPath.startsWith('/categories') ? 'text-blue-600' : 'text-gray-500 hover:text-blue-600'}`}
         >
           <Grid className="w-5.5 h-5.5" />
@@ -49,7 +49,7 @@ export default function Layout() {
         </Link>
 
         <Link
-          to="/search?focus=true"
+          to="/search/?focus=true"
           className={`flex flex-col items-center gap-0.5 text-center ${location.search.includes('focus=true') ? 'text-blue-600' : 'text-gray-500 hover:text-blue-600'}`}
         >
           <Search className="w-5.5 h-5.5" />
@@ -57,7 +57,7 @@ export default function Layout() {
         </Link>
 
         <Link
-          to="/contact?inquiry=true"
+          to="/contact/?inquiry=true"
           className={`flex flex-col items-center gap-0.5 text-center ${location.search.includes('inquiry=true') ? 'text-blue-600' : 'text-gray-500 hover:text-blue-600'}`}
         >
           <MessageSquare className="w-5.5 h-5.5" />
@@ -65,8 +65,8 @@ export default function Layout() {
         </Link>
 
         <Link
-          to="/contact"
-          className={`flex flex-col items-center gap-0.5 text-center ${currentPath === '/contact' && !location.search ? 'text-blue-600' : 'text-gray-500 hover:text-blue-600'}`}
+          to="/contact/"
+          className={`flex flex-col items-center gap-0.5 text-center ${currentPath.startsWith('/contact') && !location.search ? 'text-blue-600' : 'text-gray-500 hover:text-blue-600'}`}
         >
           <User className="w-5.5 h-5.5" />
           <span className="text-[10px] font-medium">Profile</span>
@@ -87,7 +87,7 @@ export default function Layout() {
           </div>
           <div className="flex items-center gap-3 shrink-0 border-l border-slate-700 pl-3 ml-2">
             <Link
-              to="/cart"
+              to="/cart/"
               onClick={clearToast}
               className="text-blue-400 hover:text-blue-300 text-xs font-bold whitespace-nowrap flex items-center gap-1 transition-colors"
             >
@@ -101,9 +101,9 @@ export default function Layout() {
       )}
 
       {/* Floating Quote list button (B2B Bouncing Shortcut) */}
-      {cartCount > 0 && currentPath !== '/cart' && (
+      {cartCount > 0 && !currentPath.startsWith('/cart') && (
         <Link
-          to="/cart"
+          to="/cart/"
           title="View Quote List"
           className={`fixed bottom-[95px] lg:bottom-8 left-6 z-50 p-4 rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 border hover:scale-110 active:scale-95 group ${
             bounce

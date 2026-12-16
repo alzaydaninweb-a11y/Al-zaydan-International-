@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 import { useSEO } from '../lib/useSEO';
 import { generateSlug } from '../lib/blogService';
+import { generateBreadcrumbSchema } from '../lib/schemaGenerator';
 
 export default function CategoriesMobilePage() {
   const { categories, categoryImages, products, categoryDetails } = useStore();
@@ -11,6 +12,11 @@ export default function CategoriesMobilePage() {
   useSEO({
     title: 'All Product Categories | Al Zaydan International UAE',
     description: 'Browse Al Zaydan\'s full product catalogue — traffic safety equipment, reflective sheeting, road marking materials, packaging supplies and more.',
+    canonical: 'https://alzaydaninternational.com/categories/',
+    schema: generateBreadcrumbSchema([
+      { name: 'Home', url: '/' },
+      { name: 'All Categories', url: '/categories/' },
+    ]),
   });
 
   return (
@@ -55,7 +61,7 @@ export default function CategoriesMobilePage() {
             return (
               <button
                 key={i}
-                onClick={() => navigate(`/category/${categoryDetails?.[cat]?.slug || generateSlug(cat)}`)}
+                onClick={() => navigate(`/category/${categoryDetails?.[cat]?.slug || generateSlug(cat)}/`)}
                 className="group flex flex-col focus:outline-none w-full text-left"
               >
                 <div className="w-full aspect-square bg-[#f4f6f8] rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300">

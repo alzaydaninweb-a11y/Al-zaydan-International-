@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { BASE_URL, normalizeCanonicalUrl } from './seoUrl';
 
 interface SEOProps {
   title: string;
@@ -6,7 +7,7 @@ interface SEOProps {
   canonical?: string;
   ogImage?: string;
   ogType?: 'website' | 'article';
-  schema?: object;
+  schema?: object | object[];
   noIndex?: boolean;
   noFollow?: boolean;
   ogTitle?: string;
@@ -16,11 +17,35 @@ interface SEOProps {
   twitterImage?: string;
 }
 
+const NOINDEX_PATH_PREFIXES = ['/search', '/cart', '/admin', '/dm', '/checkout', '/order-success', '/login'];
+
+function shouldForceNoIndex(): boolean {
+  if (typeof window === 'undefined') return false;
+  const { pathname, search } = window.location;
+  const lowerPath = pathname.toLowerCase();
+  if (NOINDEX_PATH_PREFIXES.some(p => lowerPath === p || lowerPath.startsWith(`${p}/`))) {
+    return true;
+  }
+  const params = new URLSearchParams(search);
+  if (lowerPath.startsWith('/contact') && params.has('inquiry')) {
+    return true;
+  }
+  if (
+    params.has('filter') ||
+    params.has('sort') ||
+    params.has('q') ||
+    params.has('brand') ||
+    params.has('category') ||
+    params.has('page')
+  ) {
+    return true;
+  }
+  return false;
+}
+
 /**
  * useSEO — sets page-level <title>, <meta description>, <link rel="canonical">
  * og:* Open Graph, twitter:* Card, robots, and injects/removes JSON-LD structured data.
- *
- * All props are reactive: changing any will immediately update the DOM.
  */
 export function useSEO({
   title,
@@ -38,11 +63,12 @@ export function useSEO({
   twitterImage,
 }: SEOProps) {
   useEffect(() => {
-    // ── Shared OG image (fallback to logo if none provided) ───────────────
-    const resolvedImage = ogImage || 'https://www.alzaydaninternational.com/images/og-banner.jpg';
-    
-    // ── Dynamic Canonical URL ──────────────────────────────────────────────
-    const resolvedCanonical = canonical || `https://www.alzaydaninternational.com${window.location.pathname.replace(/\/$/, '')}`;
+    const resolvedImage = (ogImage || `${BASE_URL}/images/og-banner.jpg`)
+      .replace(/^https?:\/\/www\.alzaydaninternational\.com/i, BASE_URL);
+
+    const resolvedCanonical = normalizeCanonicalUrl(
+      canonical || `${BASE_URL}${window.location.pathname}`
+    );
 
     // ── Title ──────────────────────────────────────────────────────────────
     document.title = title;
@@ -72,23 +98,13 @@ export function useSEO({
       robotsEl.name = 'robots';
       document.head.appendChild(robotsEl);
     }
-    const indexPart = noIndex ? 'noindex' : 'index';
+    const effectiveNoIndex = Boolean(noIndex) || shouldForceNoIndex();
+    const indexPart = effectiveNoIndex ? 'noindex' : 'index';
     const followPart = noFollow ? 'nofollow' : 'follow';
     robotsEl.content = `${indexPart}, ${followPart}`;
 
-    // ── Hreflang ───────────────────────────────────────────────────────────
-    const setHreflang = (lang: string, url: string) => {
-      let el = document.querySelector<HTMLLinkElement>(`link[hreflang="${lang}"]`);
-      if (!el) {
-        el = document.createElement('link');
-        el.rel = 'alternate';
-        el.hreflang = lang;
-        document.head.appendChild(el);
-      }
-      el.href = url;
-    };
-    setHreflang('en', resolvedCanonical);
-    setHreflang('x-default', resolvedCanonical);
+    // ── Remove any hreflang links (single en-AE site, no translated URLs) ───
+    document.querySelectorAll('link[rel="alternate"][hreflang]').forEach(el => el.remove());
 
     // ── Open Graph ─────────────────────────────────────────────────────────
     const setMeta = (property: string, content: string) => {
@@ -122,11 +138,13 @@ export function useSEO({
     };
     setName('twitter:card',        'summary_large_image');
     setName('twitter:site',        '@alzaydanintl');
+    setName('twitter:url',         resolvedCanonical);
     setName('twitter:title',       twitterTitle || title);
     setName('twitter:description', twitterDescription || description);
-    setName('twitter:image',       twitterImage || resolvedImage);
+    setName('twitter:image',       (twitterImage || resolvedImage).replace(/^https?:\/\/www\.alzaydaninternational\.com/i, BASE_URL));
 
     // ── JSON-LD Structured Data ─────────────────────────────────────────────
+    document.getElementById('static-jsonld')?.remove();
     const SCHEMA_ID = 'page-jsonld';
     let scriptEl = document.getElementById(SCHEMA_ID) as HTMLScriptElement | null;
     if (schema) {
@@ -142,7 +160,6 @@ export function useSEO({
     }
 
     return () => {
-      // Cleanup schema on page navigation
       document.getElementById(SCHEMA_ID)?.remove();
     };
   }, [

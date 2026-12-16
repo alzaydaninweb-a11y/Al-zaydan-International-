@@ -6,10 +6,19 @@ import { useCart } from '../context/CartContext';
 import { useStore } from '../context/StoreContext';
 import { generateSlug } from '../lib/blogService';
 import { sendEmail } from '../lib/emailService';
+import { useSEO } from '../lib/useSEO';
 
 export default function CartPage() {
   const { cartItems, removeFromCart } = useCart();
   const { settings } = useStore();
+
+  useSEO({
+    title: 'Quote Inquiry List | Al Zaydan International',
+    description: 'Review your B2B product quote inquiry list.',
+    canonical: 'https://alzaydaninternational.com/cart/',
+    noIndex: true,
+    noFollow: false,
+  });
 
   const [showEmailForm, setShowEmailForm] = useState(false);
   const [emailName, setEmailName] = useState('');
@@ -100,7 +109,7 @@ export default function CartPage() {
             </p>
           </div>
           {cartItems.length > 0 && (
-            <Link to="/search" className="hidden md:flex items-center gap-1.5 text-blue-600 hover:text-blue-700 text-sm font-bold transition-colors">
+            <Link to="/search/" className="hidden md:flex items-center gap-1.5 text-blue-600 hover:text-blue-700 text-sm font-bold transition-colors">
               <ShoppingBag className="w-4 h-4" />
               Add More Products
             </Link>
@@ -118,7 +127,7 @@ export default function CartPage() {
               Browse our catalog and add products to your inquiry list to request a custom quote.
             </p>
             <Link
-              to="/search"
+              to="/search/"
               className="inline-flex items-center gap-2 bg-slate-900 text-white px-8 py-3.5 rounded-full font-bold text-sm hover:bg-slate-800 transition-colors"
             >
               Browse Catalog <ArrowRight className="w-4 h-4" />
@@ -136,13 +145,13 @@ export default function CartPage() {
                   >
                     <div className="flex items-center gap-4 min-w-0">
                       <Link
-                        to={`/product/${item.slug || generateSlug(item.name)}`}
+                        to={`/product/${item.slug || generateSlug(item.name)}/`}
                         className="w-16 h-16 md:w-20 md:h-20 shrink-0 rounded-xl bg-slate-50 border border-slate-100 overflow-hidden flex items-center justify-center"
                       >
                         <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
                       </Link>
                       <div className="min-w-0">
-                        <Link to={`/product/${item.slug || generateSlug(item.name)}`}>
+                        <Link to={`/product/${item.slug || generateSlug(item.name)}/`}>
                           <h3 className="font-bold text-slate-900 text-[15px] md:text-base leading-snug hover:text-blue-600 transition-colors line-clamp-2">
                             {item.name}
                           </h3>

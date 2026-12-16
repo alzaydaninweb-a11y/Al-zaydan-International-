@@ -18,7 +18,7 @@ const s3Client = new S3Client({
 
 const getAllowedOrigin = (event) => {
   const origin = event.headers.origin || event.headers.Origin;
-  if (!origin) return 'https://www.alzaydaninternational.com';
+  if (!origin) return 'https://alzaydaninternational.com';
 
   const allowedOrigins = [
     'https://www.alzaydaninternational.com',
@@ -39,7 +39,7 @@ const getAllowedOrigin = (event) => {
     return origin;
   }
 
-  return 'https://www.alzaydaninternational.com';
+  return 'https://alzaydaninternational.com';
 };
 
 const verifyAuth = async (event) => {

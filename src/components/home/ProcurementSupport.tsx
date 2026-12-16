@@ -14,42 +14,42 @@ const SERVICES = [
     title: 'Product Sourcing Assistance',
     desc: 'Hard-to-find materials? Let our experts locate the exact specifications you need globally.',
     cta: 'Source Products',
-    link: '/rfq'
+    link: '/rfq/'
   },
   {
     icon: Users,
     title: 'Supplier Matching',
     desc: 'We match your requirements with verified manufacturers that meet your quality standards.',
     cta: 'Find Suppliers',
-    link: '/contact'
+    link: '/contact/'
   },
   {
     icon: Truck,
     title: 'Bulk Order Handling',
     desc: 'End-to-end management of high-volume orders with consolidated shipping logistics.',
     cta: 'Request Bulk Quote',
-    link: '/rfq'
+    link: '/rfq/'
   },
   {
     icon: Globe2,
     title: 'International Shipping',
     desc: 'Streamlined customs clearance and global freight forwarding for seamless delivery.',
     cta: 'Shipping Support',
-    link: '/contact'
+    link: '/contact/'
   },
   {
     icon: HelpCircle,
     title: 'Technical Guidance',
     desc: 'Expert consultation on material specifications, safety standards, and compliances.',
     cta: 'Get Technical Help',
-    link: '/contact'
+    link: '/contact/'
   },
   {
     icon: Lightbulb,
     title: 'Procurement Consultation',
     desc: 'Optimize your purchasing strategy and reduce overhead with our enterprise solutions.',
     cta: 'Book Consultation',
-    link: '/contact'
+    link: '/contact/'
   }
 ];
 
@@ -156,7 +156,7 @@ export default function ProcurementSupport() {
                 </a>
               )}
               {!settings.expertProfile.whatsapp && !settings.expertProfile.phone && !settings.expertProfile.email && (
-                <button onClick={() => navigate('/rfq')} className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-md transition-colors flex items-center justify-center gap-2 text-sm">
+                <button onClick={() => navigate('/rfq/')} className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-md transition-colors flex items-center justify-center gap-2 text-sm">
                   Request Help <ArrowRight className="w-4 h-4" />
                 </button>
               )}

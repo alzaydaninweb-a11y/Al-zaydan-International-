@@ -52,7 +52,7 @@ export default function InternalLinkingEngine({ text, currentCategory, categorie
         tokens.push(
           <Link 
             key={`link-${slug}-${linksAdded}`} 
-            to={`/category/${slug}`}
+            to={`/category/${slug}/`}
             className="text-blue-600 hover:text-blue-800 font-semibold underline decoration-blue-200 underline-offset-2 transition-colors"
             title={`Browse ${cat} products`}
           >

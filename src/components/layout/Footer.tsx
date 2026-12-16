@@ -174,12 +174,12 @@ export default function Footer() {
             <ul className="space-y-4 font-medium text-sm">
               {categories.map(cat => (
                 <li key={cat}>
-                  <Link to={`/category/${categoryDetails?.[cat]?.slug || generateSlug(cat)}`} className="hover:text-white transition-colors capitalize">
+                  <Link to={`/category/${categoryDetails?.[cat]?.slug || generateSlug(cat)}/`} className="hover:text-white transition-colors capitalize">
                     {cat}
                   </Link>
                 </li>
               ))}
-              <li><Link to="/categories" className="hover:text-blue-400 transition-colors">View All Categories &rarr;</Link></li>
+              <li><Link to="/categories/" className="hover:text-blue-400 transition-colors">View All Categories &rarr;</Link></li>
             </ul>
           </div>
 
@@ -189,13 +189,13 @@ export default function Footer() {
             <h3 className="font-bold text-white mb-6 uppercase tracking-wider text-[11px]">Quick Links</h3>
             <ul className="space-y-4 font-medium text-sm">
               <li><Link to="/" className="hover:text-white transition-colors">Home</Link></li>
-              <li><Link to="/search" className="hover:text-white transition-colors">All Products</Link></li>
-              <li><Link to="/about" className="hover:text-white transition-colors">About Us</Link></li>
-              <li><Link to="/solutions" className="hover:text-white transition-colors">Our Solutions</Link></li>
-              <li><Link to="/blog" className="hover:text-white transition-colors">Blog & News</Link></li>
-              <li><Link to="/rfq" className="hover:text-white transition-colors">RFQ / Bulk Order</Link></li>
-              <li><Link to="/contact" className="hover:text-white transition-colors">Contact Us</Link></li>
-              <li><Link to="/legal" className="hover:text-white transition-colors">Legal & Policies</Link></li>
+              <li><Link to="/search/" className="hover:text-white transition-colors">All Products</Link></li>
+              <li><Link to="/about/" className="hover:text-white transition-colors">About Us</Link></li>
+              <li><Link to="/solutions/" className="hover:text-white transition-colors">Our Solutions</Link></li>
+              <li><Link to="/blog/" className="hover:text-white transition-colors">Blog & News</Link></li>
+              <li><Link to="/rfq/" className="hover:text-white transition-colors">RFQ / Bulk Order</Link></li>
+              <li><Link to="/contact/" className="hover:text-white transition-colors">Contact Us</Link></li>
+              <li><Link to="/legal/" className="hover:text-white transition-colors">Legal & Policies</Link></li>
             </ul>
           </div>
 
@@ -251,9 +251,9 @@ export default function Footer() {
         <div className="pt-8 border-t border-slate-800 flex flex-col md:flex-row items-center justify-between text-center md:text-left gap-4">
           <p className="text-slate-500 text-xs">&copy; {new Date().getFullYear()} Al Zaydan International FZE. All rights reserved.</p>
           <div className="flex gap-6 text-xs text-slate-500 font-medium">
-             <Link to="/legal#terms"   className="hover:text-white cursor-pointer transition-colors">Terms of Sale</Link>
-             <Link to="/legal#privacy" className="hover:text-white cursor-pointer transition-colors">Privacy Policy</Link>
-             <Link to="/legal#cookies" className="hover:text-white cursor-pointer transition-colors">Cookie Preferences</Link>
+             <Link to="/legal/#terms"   className="hover:text-white cursor-pointer transition-colors">Terms of Sale</Link>
+             <Link to="/legal/#privacy" className="hover:text-white cursor-pointer transition-colors">Privacy Policy</Link>
+             <Link to="/legal/#cookies" className="hover:text-white cursor-pointer transition-colors">Cookie Preferences</Link>
           </div>
         </div>
       </div>

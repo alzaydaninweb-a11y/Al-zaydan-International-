@@ -50,7 +50,7 @@ export default function B2BInquiryStrip() {
               className="flex items-center justify-center gap-2.5 px-6 py-3 rounded-xl bg-green-500 hover:bg-green-600 text-white font-bold text-[13px] transition-colors">
               <WhatsAppIcon className="w-4 h-4" /> WhatsApp a Specialist
             </a>
-            <Link to="/contact"
+            <Link to="/contact/"
               className="flex items-center justify-center gap-2.5 px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold text-[13px] transition-colors">
               <FileText className="w-4 h-4" /> Submit RFQ
             </Link>

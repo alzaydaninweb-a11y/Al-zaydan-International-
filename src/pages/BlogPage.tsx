@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, Clock, Search, Filter, Loader2 } from 'lucide-react';
 import { getPublishedBlogs, BlogPost } from '../lib/blogService';
 import { useSEO } from '../lib/useSEO';
+import { generateBreadcrumbSchema } from '../lib/schemaGenerator';
 
 const CATEGORY_COLORS: Record<string, string> = {
   'Compliance':   'bg-red-100 text-red-700',
@@ -33,6 +34,11 @@ export default function BlogPage() {
   useSEO({
     title: 'Safety Guides & Industry Blog | Al Zaydan International UAE',
     description: 'Industry insights from Al Zaydan International — market trends, material prices, and updates on UAE industrial and construction sectors.',
+    canonical: 'https://alzaydaninternational.com/blog/',
+    schema: generateBreadcrumbSchema([
+      { name: 'Home', url: '/' },
+      { name: 'Blog', url: '/blog/' },
+    ]),
   });
 
   const categories = ['All', ...Array.from(new Set(blogs.map(b => b.category)))];

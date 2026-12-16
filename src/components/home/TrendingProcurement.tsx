@@ -236,7 +236,7 @@ export default function TrendingProcurement() {
     }
   };
 
-  const goSearch = (q: string) => navigate(`/search?q=${encodeURIComponent(q)}`);
+  const goSearch = (q: string) => navigate(`/search/?q=${encodeURIComponent(q)}`);
 
   return (
     <section className="py-10 bg-[#f5f7fa] border-y border-gray-200 hidden md:block">
@@ -259,7 +259,7 @@ export default function TrendingProcurement() {
             </p>
           </div>
           <button
-            onClick={() => navigate('/search')}
+            onClick={() => navigate('/search/')}
             className="shrink-0 flex items-center gap-1.5 text-[12px] text-blue-600 hover:text-blue-800 font-semibold transition-colors mt-1"
           >
             View all
@@ -373,7 +373,7 @@ export default function TrendingProcurement() {
                 Submit a bulk procurement request and our team will source it for you.
               </p>
               <button
-                onClick={() => navigate('/rfq')}
+                onClick={() => navigate('/rfq/')}
                 className="flex items-center gap-1.5 w-full justify-center py-2 bg-white/15 hover:bg-white/25 text-white text-[12px] font-bold rounded-xl transition-colors active:scale-95 border border-white/20"
               >
                 Submit Procurement Request

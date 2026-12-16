@@ -7,8 +7,16 @@ import { useStore } from '../context/StoreContext';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { sendEmail } from '../lib/emailService';
+import { useSEO } from '../lib/useSEO';
 
 export default function CheckoutPage() {
+  useSEO({
+    title: 'Checkout | Al Zaydan International',
+    description: 'Complete your order inquiry.',
+    canonical: 'https://alzaydaninternational.com/checkout/',
+    noIndex: true,
+    noFollow: false,
+  });
   const navigate = useNavigate();
   const { cartItems, cartCount, subtotal, clearCart } = useCart();
   const { settings } = useStore();

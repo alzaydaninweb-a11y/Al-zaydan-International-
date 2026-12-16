@@ -47,7 +47,7 @@ export default function Hero() {
           </p>
 
           <div className="flex flex-wrap gap-4">
-            <Link to="/search" className="bg-blue-600 text-white font-bold py-4 px-8 rounded flex items-center justify-center hover:bg-blue-700 transition-colors shadow-[0_10px_25px_rgba(37,99,235,0.4)] text-[15px] tracking-wide">
+            <Link to="/search/" className="bg-blue-600 text-white font-bold py-4 px-8 rounded flex items-center justify-center hover:bg-blue-700 transition-colors shadow-[0_10px_25px_rgba(37,99,235,0.4)] text-[15px] tracking-wide">
               Shop Products
             </Link>
             <button

@@ -5,6 +5,7 @@ import { getBlogBySlug, getPublishedBlogs, BlogPost, generateSlug } from '../lib
 import { useStore, Product } from '../context/StoreContext';
 import { useCart } from '../context/CartContext';
 import { useSEO } from '../lib/useSEO';
+import { generateBreadcrumbSchema, generateOrganizationSchema } from '../lib/schemaGenerator';
 
 const CATEGORY_COLORS: Record<string, string> = {
   'Compliance':   'bg-red-100 text-red-700',
@@ -61,7 +62,7 @@ export default function BlogPostPage() {
       setOG('og:description', found.metaDescription || found.excerpt);
       setOG('og:image',       found.coverImage);
       setOG('og:type',        'article');
-      setOG('og:url',         `https://www.alzaydaninternational.com/blog/${found.slug}`);
+      setOG('og:url',         `https://alzaydaninternational.com/blog/${found.slug}/`);
 
       // Related posts (same category, excluding current)
       const all = await getPublishedBlogs();
@@ -74,7 +75,17 @@ export default function BlogPostPage() {
   useSEO({
     title:       blog ? (blog.metaTitle || `${blog.title} | Al Zaydan International`) : 'Loading… | Al Zaydan International',
     description: blog ? (blog.metaDescription || blog.excerpt) : '',
+    canonical:   blog ? `https://alzaydaninternational.com/blog/${blog.slug}/` : undefined,
     ogImage:     blog?.coverImage,
+    ogType:      'article',
+    schema: blog ? [
+      generateOrganizationSchema(),
+      generateBreadcrumbSchema([
+        { name: 'Home', url: '/' },
+        { name: 'Blog', url: '/blog/' },
+        { name: blog.title, url: `/blog/${blog.slug}/` },
+      ]),
+    ] : undefined,
   });
 
   if (loading) {
@@ -94,7 +105,7 @@ export default function BlogPostPage() {
         </div>
         <h2 className="text-2xl font-extrabold text-slate-800">Article Not Found</h2>
         <p className="text-slate-500">This article may have been removed or is not yet published.</p>
-        <Link to="/blog" className="mt-2 bg-blue-600 text-white font-bold px-6 py-3 rounded-xl hover:bg-blue-700 transition-colors">
+        <Link to="/blog/" className="mt-2 bg-blue-600 text-white font-bold px-6 py-3 rounded-xl hover:bg-blue-700 transition-colors">
           ← Back to Blog
         </Link>
       </div>
@@ -127,7 +138,7 @@ export default function BlogPostPage() {
         <div className="flex-1 min-w-0">
           
           {/* Back */}
-          <Link to="/blog" className="inline-flex items-center gap-2 text-slate-500 hover:text-slate-800 text-sm font-semibold mb-6 group">
+          <Link to="/blog/" className="inline-flex items-center gap-2 text-slate-500 hover:text-slate-800 text-sm font-semibold mb-6 group">
             <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
             Back to Articles
           </Link>
@@ -299,7 +310,7 @@ export default function BlogPostPage() {
              <p className="text-slate-400 text-sm mb-6 relative">
                Our safety specialists are ready to help you choose the right equipment.
              </p>
-             <Link to="/contact" className="inline-block w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-500 transition-colors relative">
+             <Link to="/contact/" className="inline-block w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-500 transition-colors relative">
                Contact Sales
              </Link>
           </div>

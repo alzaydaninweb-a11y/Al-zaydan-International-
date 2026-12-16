@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { FileText, Shield, Cookie, ChevronRight } from 'lucide-react';
 import { useSEO } from '../lib/useSEO';
+import { generateBreadcrumbSchema } from '../lib/schemaGenerator';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -62,6 +63,11 @@ export default function LegalPage() {
   useSEO({
     title: 'Legal & Privacy Policy | Al Zaydan International UAE',
     description: 'Terms of Sale, Privacy Policy & Cookie Preferences for Al Zaydan International FZE — UAE B2B industrial materials supplier. Review our full legal terms.',
+    canonical: 'https://alzaydaninternational.com/legal/',
+    schema: generateBreadcrumbSchema([
+      { name: 'Home', url: '/' },
+      { name: 'Legal & Policies', url: '/legal/' },
+    ]),
   });
 
   const refs: Record<string, React.RefObject<HTMLDivElement>> = {

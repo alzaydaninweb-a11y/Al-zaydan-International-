@@ -26,6 +26,8 @@ import RoadSafetyPage           from './pages/RoadSafetyPage';
 import { CartProvider }  from './context/CartContext';
 import { StoreProvider, useStore } from './context/StoreContext';
 import ScriptInjector    from './components/ScriptInjector';
+import seoCatalogConfig  from './data/seoCatalogConfig.json';
+import { trailingPath }  from './lib/seoUrl';
 
 // ── Admin panel — lazy loaded (large, only needed by admins) ──────────────────
 const AdminApp = lazy(() =>
@@ -108,35 +110,40 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryS
   }
 }
 
-// ── Redirects Controller — matches router paths against active redirects ─────
+// ── Redirects Controller — matches router paths against active & legacy redirects ─
 function RedirectController() {
   const { redirects } = useStore();
   const location = useLocation();
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!redirects || redirects.length === 0) return;
-    
     const currentPath = location.pathname.toLowerCase().replace(/\/$/, '');
-    
+
+    // Check hardcoded legacy category 301s inside client-side SPA routing too
+    if (currentPath.startsWith('/category/')) {
+      const catSlug = currentPath.slice('/category/'.length);
+      const legacyTarget = (seoCatalogConfig.legacyCategoryRedirects as Record<string, string>)[catSlug];
+      if (legacyTarget) {
+        navigate(`/category/${legacyTarget}/`, { replace: true });
+        return;
+      }
+    }
+
+    if (!redirects || redirects.length === 0) return;
+
     const matched = redirects.find(r => {
       if (!r.active) return false;
       const oldUrlClean = r.oldUrl.trim().toLowerCase().replace(/\/$/, '');
-      return oldUrlClean === currentPath || 
+      return oldUrlClean === currentPath ||
              (oldUrlClean.startsWith('/') ? oldUrlClean : '/' + oldUrlClean) === currentPath;
     });
 
     if (matched) {
-      console.log(`[Redirects] Routing client-side redirect: ${location.pathname} -> ${matched.newUrl}`);
       let target = matched.newUrl.trim();
-      if (!target.startsWith('/') && !target.startsWith('http')) {
-        target = '/' + target;
-      }
-      
       if (target.startsWith('http')) {
         window.location.href = target;
       } else {
-        navigate(target, { replace: true });
+        navigate(trailingPath(target), { replace: true });
       }
     }
   }, [location.pathname, redirects, navigate]);

@@ -21,9 +21,18 @@ import AdminSEODashboard from './pages/AdminSEODashboard';
 import AdminSEOBulk from './pages/AdminSEOBulk';
 import AdminRedirects from './pages/AdminRedirects';
 import AdminPageSEO from './pages/AdminPageSEO';
+import { useSEO } from '../lib/useSEO';
 
 function AdminRoutes() {
   const { isAuthenticated, loading, isIpAuthorized, ipLoading } = useAdminAuth();
+
+  useSEO({
+    title: 'Admin | Al Zaydan International',
+    description: 'Internal administration panel.',
+    canonical: 'https://alzaydaninternational.com/admin/',
+    noIndex: true,
+    noFollow: false,
+  });
 
   // Wait for Firebase to resolve auth state & IP check (prevents login flash on refresh)
   if (loading || ipLoading) {

@@ -6,19 +6,20 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useSEO } from '../lib/useSEO';
+import { generateBreadcrumbSchema } from '../lib/schemaGenerator';
 
 const ABOUT_SCHEMA = {
   '@context': 'https://schema.org',
   '@type': 'AboutPage',
   name: 'About Al Zaydan International FZE',
-  url: 'https://www.alzaydaninternational.com/about',
+  url: 'https://alzaydaninternational.com/about/',
   description: 'Al Zaydan International FZE is a UAE Free Zone B2B trading, sourcing, and distribution company serving industrial, construction, and commercial buyers across the Gulf region.',
   mainEntity: {
     '@type': 'Organization',
-    '@id': 'https://www.alzaydaninternational.com/#organization',
+    '@id': 'https://alzaydaninternational.com/#organization',
     name: 'Al Zaydan International FZE',
     alternateName: 'Al Zaydan International',
-    url: 'https://www.alzaydaninternational.com',
+    url: 'https://alzaydaninternational.com/',
     foundingLocation: 'Ajman Free Zone, UAE',
     telephone: '+971-55-155-1329',
     email: 'info@alzaydanintl.com',
@@ -129,8 +130,15 @@ export default function AboutPage() {
   useSEO({
     title: 'About Al Zaydan International | UAE B2B Supplier',
     description: 'Learn about Al Zaydan International FZE — an Ajman Free Zone company supplying industrial, safety and packaging materials across the UAE and GCC since establishment.',
-    ogImage: 'https://www.alzaydaninternational.com/images/og-banner.jpg',
-    schema: ABOUT_SCHEMA,
+    canonical: 'https://alzaydaninternational.com/about/',
+    ogImage: 'https://alzaydaninternational.com/images/og-banner.jpg',
+    schema: [
+      ABOUT_SCHEMA,
+      generateBreadcrumbSchema([
+        { name: 'Home', url: '/' },
+        { name: 'About Us', url: '/about/' },
+      ]),
+    ],
   });
 
   return (
@@ -158,11 +166,11 @@ export default function AboutPage() {
             Al Zaydan International FZE — UAE-based B2B trading, sourcing, and distribution built on reliability, flexibility, and practical supply solutions.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link to="/solutions" className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-6 py-3 rounded-full transition-colors text-sm">
+            <Link to="/solutions/" className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-6 py-3 rounded-full transition-colors text-sm">
               Our Solutions
             </Link>
-            <Link to="/industries" className="inline-flex items-center gap-2 border border-white/30 hover:border-white/60 text-white font-bold px-6 py-3 rounded-full transition-colors text-sm">
-              Industries We Serve
+            <Link to="/categories/" className="inline-flex items-center gap-2 border border-white/30 hover:border-white/60 text-white font-bold px-6 py-3 rounded-full transition-colors text-sm">
+              Browse Categories
             </Link>
           </div>
         </div>
@@ -334,7 +342,7 @@ export default function AboutPage() {
             Whether you need a recurring supply arrangement or a one-time sourcing solution, our team is ready to support your requirements.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
-            <Link to="/solutions" className="inline-flex items-center bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-8 py-4 rounded-full transition-colors">
+            <Link to="/solutions/" className="inline-flex items-center bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-8 py-4 rounded-full transition-colors">
               Explore Our Solutions
             </Link>
             <a href="mailto:info@alzaydan.com" className="inline-flex items-center border border-slate-300 hover:border-slate-500 text-slate-700 font-bold px-8 py-4 rounded-full transition-colors">

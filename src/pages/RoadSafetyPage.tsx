@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowRight, MessageCircle, CheckCircle, Package } from 'lucide-react';
 import { useSEO } from '../lib/useSEO';
+import { generateBreadcrumbSchema } from '../lib/schemaGenerator';
 import { useStore } from '../context/StoreContext';
 import ProductListingGrid from '../components/home/ProductListingGrid';
 
@@ -20,9 +21,9 @@ const ROAD_SAFETY_SCHEMA = {
   description: 'Specialized supplier of road safety products in UAE. Solar road studs, delineators, barriers, and speed bumps for infrastructure projects. B2B wholesale supply from Ajman Free Zone.',
   provider: {
     '@type': 'Organization',
-    '@id': 'https://www.alzaydaninternational.com/#organization',
+    '@id': 'https://alzaydaninternational.com/#organization',
     name: 'Al Zaydan International FZE',
-    url: 'https://www.alzaydaninternational.com',
+    url: 'https://alzaydaninternational.com/',
   },
   areaServed: [
     { '@type': 'Country', name: 'United Arab Emirates' },
@@ -30,7 +31,7 @@ const ROAD_SAFETY_SCHEMA = {
     { '@type': 'Country', name: 'Oman' },
     { '@type': 'Country', name: 'Qatar' },
   ],
-  url: 'https://www.alzaydaninternational.com/road-safety-products-uae',
+  url: 'https://alzaydaninternational.com/road-safety-products-uae/',
 };
 
 export default function RoadSafetyPage() {
@@ -47,12 +48,20 @@ export default function RoadSafetyPage() {
   useSEO({
     title: 'Road Safety Products UAE | Wholesale B2B Supplier — Al Zaydan',
     description: 'Wholesale road safety products in UAE and GCC. Al Zaydan International supplies road markers, guardrails, safety signs and traffic control equipment.',
-    ogImage: 'https://www.alzaydaninternational.com/images/og-banner.jpg',
-    schema: ROAD_SAFETY_SCHEMA,
+    canonical: 'https://alzaydaninternational.com/road-safety-products-uae/',
+    ogImage: 'https://alzaydaninternational.com/images/og-banner.jpg',
+    schema: [
+      ROAD_SAFETY_SCHEMA,
+      generateBreadcrumbSchema([
+        { name: 'Home', url: '/' },
+        { name: 'Solutions', url: '/solutions/' },
+        { name: 'Road Safety Products UAE', url: '/road-safety-products-uae/' },
+      ]),
+    ],
   });
 
   const relatedProducts = products.filter(p =>
-    ['Road Studs', 'Barriers', 'Safety Gear', 'Lighting & Beacons', 'Traffic Safety'].includes(p.category)
+    ['Road Safety, Traffic & Solar', 'Road Studs', 'Barriers', 'Safety Gear', 'Lighting & Beacons', 'Traffic Safety'].includes(p.category)
   );
 
   return (
@@ -83,10 +92,10 @@ export default function RoadSafetyPage() {
             Specialized B2B supply of highway and infrastructure safety solutions. From solar road studs and delineators to speed management systems, Al Zaydan International delivers certified road safety products across the GCC.
           </p>
           <div className="flex flex-wrap gap-4">
-            <Link to="/rfq" className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-7 py-3.5 rounded-full transition-colors text-sm">
+            <Link to="/rfq/" className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-7 py-3.5 rounded-full transition-colors text-sm">
               Request a Bulk Quote <ArrowRight className="w-4 h-4" />
             </Link>
-            <Link to="/contact" className="inline-flex items-center gap-2 border border-white/30 hover:border-white/60 text-white font-bold px-7 py-3.5 rounded-full transition-colors text-sm">
+            <Link to="/contact/" className="inline-flex items-center gap-2 border border-white/30 hover:border-white/60 text-white font-bold px-7 py-3.5 rounded-full transition-colors text-sm">
               Contact Sales
             </Link>
           </div>
@@ -98,7 +107,7 @@ export default function RoadSafetyPage() {
         <div className="max-w-7xl mx-auto flex items-center gap-2 text-sm text-slate-500">
           <Link to="/" className="hover:text-slate-900 transition-colors">Home</Link>
           <span>/</span>
-          <Link to="/solutions" className="hover:text-slate-900 transition-colors">Solutions</Link>
+          <Link to="/solutions/" className="hover:text-slate-900 transition-colors">Solutions</Link>
           <span>/</span>
           <span className="text-slate-900 font-semibold">Road Safety Products UAE</span>
         </div>
@@ -142,7 +151,7 @@ export default function RoadSafetyPage() {
               Executing a roadwork or infrastructure project? Send us your BOQ (Bill of Quantities) and specifications. We provide complete sourcing, competitive pricing, and logistics coordination.
             </p>
             <div className="space-y-3">
-              <Link to="/rfq" className="flex items-center justify-center gap-2 w-full bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold py-3.5 rounded-xl transition-colors text-sm">
+              <Link to="/rfq/" className="flex items-center justify-center gap-2 w-full bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold py-3.5 rounded-xl transition-colors text-sm">
                 <Package className="w-4 h-4" /> Submit BOQ Online
               </Link>
               <a href={waUrl} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 w-full bg-[#25D366] hover:bg-[#128C7E] text-white font-bold py-3.5 rounded-xl transition-colors text-sm">
@@ -174,10 +183,10 @@ export default function RoadSafetyPage() {
             From temporary work zones to permanent highway installations, Al Zaydan International is your procurement partner in the UAE and wider GCC.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
-            <Link to="/rfq" className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-8 py-4 rounded-full transition-colors">
+            <Link to="/rfq/" className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-8 py-4 rounded-full transition-colors">
               Request a Project Quote <ArrowRight className="w-4 h-4" />
             </Link>
-            <Link to="/contact" className="inline-flex items-center border border-white/30 hover:border-white/60 text-white font-bold px-8 py-4 rounded-full transition-colors">
+            <Link to="/contact/" className="inline-flex items-center border border-white/30 hover:border-white/60 text-white font-bold px-8 py-4 rounded-full transition-colors">
               Contact Sales Team
             </Link>
           </div>

@@ -248,7 +248,7 @@ export default function StickyProcurementDock() {
       color: 'bg-white hover:bg-violet-50 text-violet-600 border border-gray-200 hover:border-violet-200',
       iconBg: '',
       badge: false,
-      action: () => navigate('/rfq'),
+      action: () => navigate('/rfq/'),
     },
     {
       id: 'call',
@@ -458,7 +458,7 @@ export default function StickyProcurementDock() {
 
             {/* Upload / Bulk RFQ */}
             <Link
-              to="/rfq"
+              to="/rfq/"
               className="flex flex-col items-center justify-center w-12 h-10 bg-violet-50 text-violet-600 border border-violet-200 rounded-xl transition-colors hover:bg-violet-100"
               aria-label="Upload Requirement"
             >

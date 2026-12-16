@@ -24,7 +24,7 @@ export default function CategoryRail() {
       <div className="max-w-screen-2xl mx-auto px-4 py-4">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-[15px] font-bold text-slate-900">Browse by Category</h2>
-          <Link to="/search" className="text-[12px] text-blue-600 font-semibold flex items-center gap-1 hover:text-blue-800 transition-colors">
+          <Link to="/search/" className="text-[12px] text-blue-600 font-semibold flex items-center gap-1 hover:text-blue-800 transition-colors">
             All Categories <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -38,7 +38,7 @@ export default function CategoryRail() {
             return (
               <Link
                 key={cat}
-                to={`/category/${categoryDetails?.[cat]?.slug || generateSlug(cat)}`}
+                to={`/category/${categoryDetails?.[cat]?.slug || generateSlug(cat)}/`}
                 className="flex flex-col items-center bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md hover:border-blue-500 transition-all duration-200 overflow-hidden group h-full"
               >
                 {imageUrl ? (

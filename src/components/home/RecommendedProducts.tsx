@@ -47,7 +47,7 @@ function RecommendedCard({
 
   return (
     <Link
-      to={`/product/${product.slug || generateSlug(product.name)}`}
+      to={`/product/${product.slug || generateSlug(product.name)}/`}
       className="min-w-[260px] w-full lg:min-w-0 bg-white rounded-3xl flex flex-col snap-start cursor-pointer relative group p-2 hover:shadow-lg transition-all border border-gray-200 overflow-hidden"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -177,7 +177,7 @@ export default function RecommendedProducts() {
             <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">Recommended For You</h2>
             <p className="text-slate-500 text-sm mt-2 max-w-xl">Items based on your recent activity.</p>
           </div>
-          <Link to="/search" className="text-blue-600 hover:text-blue-700 text-[13px] font-bold flex items-center transition-colors">
+          <Link to="/search/" className="text-blue-600 hover:text-blue-700 text-[13px] font-bold flex items-center transition-colors">
             View History <ArrowRight className="w-4 h-4 ml-1" />
           </Link>
         </div>

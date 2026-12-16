@@ -11,12 +11,22 @@
 [functions]
   directory = "netlify/functions"
 
-# -- Force www canonical domain (301 redirect) --------------------------------
-# Netlify handles HTTP->HTTPS automatically (no rule needed for that).
-# This rule ensures alzaydaninternational.com/* redirects to www.
+# -- Force non-www HTTPS canonical domain (301 redirect) -----------------------
 [[redirects]]
-  from   = "https://alzaydaninternational.com/*"
-  to     = "https://www.alzaydaninternational.com/:splat"
+  from   = "https://www.alzaydaninternational.com/*"
+  to     = "https://alzaydaninternational.com/:splat"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "http://www.alzaydaninternational.com/*"
+  to     = "https://alzaydaninternational.com/:splat"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "http://alzaydaninternational.com/*"
+  to     = "https://alzaydaninternational.com/:splat"
   status = 301
   force  = true
 
@@ -50,26 +60,170 @@
   status = 200
   force  = true
 
-# -- Dynamic Sitemap via Netlify Function ------------------------------------
-# Must come BEFORE the SPA catch-all redirect below
+# -- Legacy / Extra Category 301 Redirects -> Active Categories ----------------
+[[redirects]]
+  from   = "/category/traffic-safety"
+  to     = "/category/road-safety-traffic-solar/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/traffic-safety/"
+  to     = "/category/road-safety-traffic-solar/"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "/category/safety-gear"
+  to     = "/category/road-safety-traffic-solar/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/safety-gear/"
+  to     = "/category/road-safety-traffic-solar/"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "/category/reflectors-signage"
+  to     = "/category/signage-led-electrical/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/reflectors-signage/"
+  to     = "/category/signage-led-electrical/"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "/category/industrial-tools"
+  to     = "/category/industrial-blades-machine-components/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/industrial-tools/"
+  to     = "/category/industrial-blades-machine-components/"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "/category/road-studs"
+  to     = "/category/road-safety-traffic-solar/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/road-studs/"
+  to     = "/category/road-safety-traffic-solar/"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "/category/printing-supplies"
+  to     = "/category/printing-filtration-engraving/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/printing-supplies/"
+  to     = "/category/printing-filtration-engraving/"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "/category/flexible-packaging-raw-materials"
+  to     = "/category/packaging-tapes-adhesives/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/flexible-packaging-raw-materials/"
+  to     = "/category/packaging-tapes-adhesives/"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "/category/industrial-adhesive-tapes"
+  to     = "/category/packaging-tapes-adhesives/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/industrial-adhesive-tapes/"
+  to     = "/category/packaging-tapes-adhesives/"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "/category/industrial-sealants-adhesives"
+  to     = "/category/packaging-tapes-adhesives/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/industrial-sealants-adhesives/"
+  to     = "/category/packaging-tapes-adhesives/"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "/category/industrial-diamond-tools"
+  to     = "/category/industrial-blades-machine-components/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/industrial-diamond-tools/"
+  to     = "/category/industrial-blades-machine-components/"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "/category/lights-lighting"
+  to     = "/category/signage-led-electrical/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/lights-lighting/"
+  to     = "/category/signage-led-electrical/"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "/category/home-improvement-solutions"
+  to     = "/category/home-improvement-household-solutions/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/home-improvement-solutions/"
+  to     = "/category/home-improvement-household-solutions/"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "/category/security-packaging-solutions"
+  to     = "/category/packaging-tapes-adhesives/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/security-packaging-solutions/"
+  to     = "/category/packaging-tapes-adhesives/"
+  status = 301
+  force  = true
+
+[[redirects]]
+  from   = "/category/plastic-sheet-materials"
+  to     = "/category/packaging-tapes-adhesives/"
+  status = 301
+  force  = true
+[[redirects]]
+  from   = "/category/plastic-sheet-materials/"
+  to     = "/category/packaging-tapes-adhesives/"
+  status = 301
+  force  = true
+
+# -- Static Sitemaps in dist/ are served first; Netlify function is non-forced fallback --
 [[redirects]]
   from   = "/sitemap.xml"
   to     = "/.netlify/functions/sitemap?type=index"
   status = 200
-  force  = true
 
-# -- Sub-sitemaps: served as static XML files (no force redirect) -------------
-# Static files in public/ are copied to dist/ at build time.
-# Netlify serves static files before checking redirects (when force=true is absent).
-# The Netlify function is a fallback ONLY if the static file doesn't exist.
 [[redirects]]
   from   = "/sitemap-products.xml"
   to     = "/.netlify/functions/sitemap?type=products"
-  status = 200
-
-[[redirects]]
-  from   = "/sitemap-products-:num.xml"
-  to     = "/.netlify/functions/sitemap?type=products&num=:num"
   status = 200
 
 [[redirects]]
@@ -87,73 +241,21 @@
   to     = "/.netlify/functions/sitemap?type=blogs"
   status = 200
 
-# -- Pre-rendered static HTML pages (product & static routes) -----------------
-# These rules serve the static HTML files generated by scripts/prerender.cjs.
-# They MUST come before the SPA catch-all redirect below.
-# Netlify automatically serves /product/:id/index.html if the directory exists
-# without these rules — but explicit rules ensure correct status codes.
-
+# -- Pre-rendered static HTML pages (trailing-slash canonical format) ----------
 [[redirects]]
-  from   = "/product/:id"
+  from   = "/product/:id/"
   to     = "/product/:id/index.html"
   status = 200
 
 [[redirects]]
-  from   = "/category/:slug"
+  from   = "/category/:slug/"
   to     = "/category/:slug/index.html"
   status = 200
 
 [[redirects]]
-  from   = "/about"
-  to     = "/about/index.html"
+  from   = "/blog/:slug/"
+  to     = "/blog/:slug/index.html"
   status = 200
-
-[[redirects]]
-  from   = "/contact"
-  to     = "/contact/index.html"
-  status = 200
-
-[[redirects]]
-  from   = "/rfq"
-  to     = "/rfq/index.html"
-  status = 200
-
-[[redirects]]
-  from   = "/blog"
-  to     = "/blog/index.html"
-  status = 200
-
-[[redirects]]
-  from   = "/search"
-  to     = "/search/index.html"
-  status = 200
-
-[[redirects]]
-  from   = "/solutions"
-  to     = "/solutions/index.html"
-  status = 200
-
-[[redirects]]
-  from   = "/traffic-safety-equipment-uae"
-  to     = "/traffic-safety-equipment-uae/index.html"
-  status = 200
-
-[[redirects]]
-  from   = "/road-safety-products-uae"
-  to     = "/road-safety-products-uae/index.html"
-  status = 200
-
-[[redirects]]
-  from   = "/reflective-sheeting-uae"
-  to     = "/reflective-sheeting-uae/index.html"
-  status = 200
-
-[[redirects]]
-  from   = "/packaging-materials-supplier-uae"
-  to     = "/packaging-materials-supplier-uae/index.html"
-  status = 200
-
-# -- Dynamic sitemap and page routes are handled above. SPA fallback is generated in dist/_redirects at build-time.
 
 # -- HTTP Headers for GEO & Security -----------------------------------------
 [[headers]]

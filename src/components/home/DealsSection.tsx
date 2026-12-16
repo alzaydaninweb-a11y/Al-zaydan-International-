@@ -99,7 +99,7 @@ export default function DealsSection() {
             Best Selling Products
           </h2>
           <Link
-            to="/search"
+            to="/search/"
             className="text-blue-400 hover:text-blue-300 text-xs md:text-sm font-bold flex items-center gap-1 shrink-0 ml-4 transition-colors"
           >
             View All <ArrowRight className="w-3.5 h-3.5" />
@@ -123,7 +123,7 @@ export default function DealsSection() {
                 return (
                   <Link
                     key={product.id}
-                    to={`/product/${product.slug || generateSlug(product.name)}`}
+                    to={`/product/${product.slug || generateSlug(product.name)}/`}
                     className="snap-start shrink-0 bg-white rounded-2xl flex flex-col overflow-hidden group active:scale-[0.98] transition-transform"
                     style={{ width: 'calc(50vw - 20px)', minWidth: '155px', maxWidth: '200px' }}
                   >
@@ -220,7 +220,7 @@ export default function DealsSection() {
             const isAdded = addedQueue.includes(product.id);
             return (
               <Link
-                to={`/product/${product.slug || generateSlug(product.name)}`}
+                to={`/product/${product.slug || generateSlug(product.name)}/`}
                 key={product.id}
                 className="bg-white rounded-3xl flex flex-col cursor-pointer relative group p-2 hover:shadow-xl transition-all border border-transparent hover:border-blue-400 overflow-hidden"
               >

@@ -72,7 +72,7 @@ function CategoryNode({
         <button
           onClick={() => {
             setSelBrands([]);
-            navigate(`/category/${catSlug}${searchQuery ? `?q=${encodeURIComponent(searchQuery)}` : ''}`);
+            navigate(`/category/${catSlug}/${searchQuery ? `?q=${encodeURIComponent(searchQuery)}` : ''}`);
           }}
           className={`flex-1 flex items-center gap-2 text-[13.5px] py-1.5 transition-colors text-left
             ${isSelected ? 'font-bold text-blue-600' : inActivePath ? 'font-semibold text-slate-900' : 'font-medium text-slate-600 hover:text-slate-900'}
@@ -196,7 +196,7 @@ export default function SearchPage() {
     if (categoryParam) {
       const details = Object.values(categoryDetails || {}).find(c => c.name === categoryParam);
       const catSlug = details?.slug || generateSlug(categoryParam);
-      navigate(`/category/${catSlug}`, { replace: true });
+      navigate(`/category/${catSlug}/`, { replace: true });
     }
   }, [categoryParam, categoryDetails, navigate]);
 
@@ -253,39 +253,57 @@ export default function SearchPage() {
   }, [selCategory, categoryDetails]);
 
   const resolvedCanonical = useMemo(() => {
-    if (slug) return `https://www.alzaydaninternational.com/category/${categorySlug}`;
-    return `https://www.alzaydaninternational.com/search`;
+    if (slug) return `https://alzaydaninternational.com/category/${categorySlug}/`;
+    return `https://alzaydaninternational.com/search/`;
   }, [slug, categorySlug]);
 
   const categorySchemaArray = useMemo(() => {
-    if (!filteredProducts || filteredProducts.length === 0) return undefined;
     const pageName = searchQuery ? `Search results for ${searchQuery}` : selCategory ? selCategory : 'All Products';
-    const url = slug ? `/category/${categorySlug}` : '/search';
+    const url = slug ? `/category/${categorySlug}/` : '/search/';
     const breadcrumbs = [
       { name: 'Home', url: '/' },
       { name: pageName, url },
     ];
-    return [
+    const schemas: object[] = [
       generateOrganizationSchema(),
       generateBreadcrumbSchema(breadcrumbs),
-      generateItemListSchema(pageName, filteredProducts, url),
     ];
+    if (filteredProducts && filteredProducts.length > 0) {
+      schemas.push(generateItemListSchema(pageName, filteredProducts, url));
+    }
+    return schemas;
   }, [filteredProducts, searchQuery, selCategory, slug, categorySlug]);
+
+  const hasFilterOrSortParams = useMemo(() => {
+    return (
+      searchParams.has('filter') ||
+      searchParams.has('sort') ||
+      searchParams.has('q') ||
+      searchParams.has('brand') ||
+      searchParams.has('category') ||
+      searchParams.has('page') ||
+      selBrands.length > 0
+    );
+  }, [searchParams, selBrands.length]);
 
   const seoData = useMemo(() => {
     if (searchQuery) {
       const title = `"${searchQuery}" | Al Zaydan International — UAE Industrial`;
       const description = `Search results for "${searchQuery}" at Al Zaydan International.`;
-      return generateCategorySEO(title, 'search', { seoTitle: title, metaDescription: description });
+      return generateCategorySEO(title, 'search', { seoTitle: title, metaDescription: description, noIndex: true });
     }
     if (selCategory) {
-      return generateCategorySEO(selCategory, categorySlug || generateSlug(selCategory), matchedCategory);
+      return generateCategorySEO(selCategory, categorySlug || generateSlug(selCategory), {
+        ...matchedCategory,
+        noIndex: Boolean(matchedCategory?.noIndex) || hasFilterOrSortParams,
+      });
     }
     return generateCategorySEO('All Products', 'search', {
       seoTitle: 'Browse All Products | Al Zaydan International UAE',
-      metaDescription: 'Browse Al Zaydan\'s full product catalogue — traffic safety equipment, reflective sheeting, road marking materials, packaging supplies and more.'
+      metaDescription: 'Browse Al Zaydan\'s full product catalogue — traffic safety equipment, reflective sheeting, road marking materials, packaging supplies and more.',
+      noIndex: true,
     });
-  }, [searchQuery, selCategory, categorySlug, matchedCategory]);
+  }, [searchQuery, selCategory, categorySlug, matchedCategory, hasFilterOrSortParams]);
 
   useSEO({
     title: seoData.title,
@@ -297,7 +315,7 @@ export default function SearchPage() {
     twitterTitle: seoData.twitterTitle,
     twitterDescription: seoData.twitterDescription,
     twitterImage: seoData.twitterImage,
-    noIndex: seoData.noIndex,
+    noIndex: !slug || hasFilterOrSortParams || seoData.noIndex,
     noFollow: seoData.noFollow,
     schema: categorySchemaArray,
   });
@@ -305,7 +323,7 @@ export default function SearchPage() {
   const clearAll = useCallback(() => {
     setSelCategory('');
     setSelBrands([]);
-    navigate('/search' + (searchQuery ? `?q=${encodeURIComponent(searchQuery)}` : ''));
+    navigate('/search/' + (searchQuery ? `?q=${encodeURIComponent(searchQuery)}` : ''));
   }, [searchQuery, navigate]);
 
   const toggleBrand = (brand: string) => setSelBrands(prev => prev.includes(brand) ? prev.filter(b => b !== brand) : [...prev, brand]);
@@ -378,7 +396,7 @@ export default function SearchPage() {
               <button
                 onClick={() => {
                   setSelBrands([]);
-                  navigate('/search' + (searchQuery ? `?q=${encodeURIComponent(searchQuery)}` : ''));
+                  navigate('/search/' + (searchQuery ? `?q=${encodeURIComponent(searchQuery)}` : ''));
                 }}
                 className={`w-full flex items-center gap-2 text-[13.5px] py-1.5 transition-colors text-left
                   ${!selCategory ? 'font-bold text-blue-600' : 'font-medium text-slate-600 hover:text-slate-900'}
@@ -450,7 +468,7 @@ export default function SearchPage() {
         {selCategory && (
           <span className="flex items-center gap-1.5 bg-slate-100 text-slate-700 text-xs font-semibold px-2.5 py-1 rounded-md border border-slate-200 shadow-sm">
             Category: {selCategory}
-            <button onClick={() => navigate('/search' + (searchQuery ? `?q=${encodeURIComponent(searchQuery)}` : ''))} className="text-slate-400 hover:text-red-500 transition-colors">
+            <button onClick={() => navigate('/search/' + (searchQuery ? `?q=${encodeURIComponent(searchQuery)}` : ''))} className="text-slate-400 hover:text-red-500 transition-colors">
               <X className="w-3.5 h-3.5" />
             </button>
           </span>
@@ -583,7 +601,7 @@ export default function SearchPage() {
                       onClick={() => {
                         setSelBrands([]);
                         setActiveDropdown(null);
-                        navigate('/search' + (searchQuery ? `?q=${encodeURIComponent(searchQuery)}` : ''));
+                        navigate('/search/' + (searchQuery ? `?q=${encodeURIComponent(searchQuery)}` : ''));
                       }}
                       className={`w-full flex items-center gap-2 text-[12px] py-1 transition-colors text-left
                         ${!selCategory ? 'font-bold text-blue-600' : 'font-medium text-slate-600 hover:text-slate-900'}
